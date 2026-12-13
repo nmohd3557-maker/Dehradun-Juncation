@@ -293,7 +293,7 @@ export function renderSvcHotelHubPage(hub) {
           <div style="flex:1;">
             <label class="loc-label">City</label>
             <select class="input" id="bdCity">
-              ${[['dehradun', 'Dehradun'], ['mussoorie', 'Mussoorie'], ['rishikesh', 'Rishikesh'], ['haridwar', 'Haridwar']].map(([v, l]) => `<option value="${v}" ${(hub.bdQuery?.city || 'dehradun') === v ? 'selected' : ''}>${l}</option>`).join('')}
+              ${[['dehradun', 'Dehradun'], ['mussoorie', 'Mussoorie'], ['rishikesh', 'Rishikesh'], ['haridwar', 'Haridwar'], ['amsterdam_sandbox', 'Amsterdam (Sandbox Test)']].map(([v, l]) => `<option value="${v}" ${(hub.bdQuery?.city || 'dehradun') === v ? 'selected' : ''}>${l}</option>`).join('')}
             </select>
           </div>
           <div style="flex:0.7;">
@@ -313,7 +313,8 @@ export function renderSvcHotelHubPage(hub) {
       </form>
       ${hub.bdHotelRes ? `
         <div style="margin-top:9px; border-top:1px solid var(--border); padding-top:8px;">
-          <div style="font-size:11px; color:var(--text-muted); margin-bottom:5px;">Showing ${hub.bdHotelRes.hotels?.length || 0} stays in <strong>${escapeHtml(hub.bdHotelRes.city)}</strong> (${escapeHtml(hub.bdHotelRes.checkin)} → ${escapeHtml(hub.bdHotelRes.checkout)})</div>
+          ${hub.bdHotelRes.error ? `<div style="padding:7px 9px; border-radius:8px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); color:#fda4af; font-size:11.5px; margin-bottom:6px;">⚠️ <strong>Booking.com API Error:</strong> ${escapeHtml(hub.bdHotelRes.error)}</div>` : ''}
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:5px;">Showing ${hub.bdHotelRes.hotels?.length || 0} stays in <strong>${escapeHtml(hub.bdHotelRes.city)}</strong> (${escapeHtml(hub.bdHotelRes.checkin)} → ${escapeHtml(hub.bdHotelRes.checkout)}) • Provider: <strong>${escapeHtml(hub.bdHotelRes.provider)}</strong></div>
           ${(hub.bdHotelRes.hotels || []).length === 0 ? `<div style="font-size:12px; color:var(--text-muted);">No availability found for selected dates.</div>` : hub.bdHotelRes.hotels.map(bh => `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px dashed var(--border); font-size:12px;">
               <div>

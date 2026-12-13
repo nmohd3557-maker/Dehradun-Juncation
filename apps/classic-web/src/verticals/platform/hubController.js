@@ -128,7 +128,7 @@ import {
   renderSvcHotelComparePage,
   renderSvcFlightHubPage,
   bindQuickServiceEvents
-} from '../travel-supply/quickServicePages.js?v=43';
+} from '../travel-supply/quickServicePages.js?v=44';
 
 const TRAVEL_HERO_IMAGES = {
   bus: '/assets/hub/travel_bus.svg',

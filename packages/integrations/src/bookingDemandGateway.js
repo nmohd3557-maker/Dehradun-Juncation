@@ -9,7 +9,8 @@ const CITY_COORDINATES = {
   dehradun: { label: 'Dehradun', latitude: 30.3165, longitude: 78.0322, radius: 15, slug: 'dehradun' },
   mussoorie: { label: 'Mussoorie', latitude: 30.4598, longitude: 78.0644, radius: 12, slug: 'mussoorie' },
   rishikesh: { label: 'Rishikesh', latitude: 30.0869, longitude: 78.2676, radius: 12, slug: 'rishikesh' },
-  haridwar: { label: 'Haridwar', latitude: 29.9457, longitude: 78.1642, radius: 12, slug: 'haridwar' }
+  haridwar: { label: 'Haridwar', latitude: 29.9457, longitude: 78.1642, radius: 12, slug: 'haridwar' },
+  amsterdam_sandbox: { label: 'Amsterdam (Booking Sandbox Test)', cityId: -2140479, latitude: 52.378281, longitude: 4.90007, radius: 10, slug: 'amsterdam' }
 };
 
 const SANDBOX_HOTELS = {
@@ -154,6 +155,19 @@ async function searchBookingDemandHotels({
   }
 
   try {
+    const validRows = Math.min(100, Math.max(10, Math.round((Number(rows) || 10) / 10) * 10));
+    const searchBody = {
+      booker: { country: 'in', platform: 'desktop' },
+      checkin: inStr,
+      checkout: outStr,
+      guests: { number_of_adults: numAdults, number_of_rooms: numRooms },
+      currency: String(currency || 'INR').toUpperCase(),
+      rows: validRows,
+      extras: ['extra_charges']
+    };
+    if (loc.cityId) searchBody.city = loc.cityId;
+    else searchBody.coordinates = { latitude: loc.latitude, longitude: loc.longitude, radius: loc.radius };
+
     const res = await fetchImpl(`${cfg.baseUrl}/accommodations/search`, {
       method: 'POST',
       headers: {
@@ -161,16 +175,7 @@ async function searchBookingDemandHotels({
         'X-Affiliate-Id': String(cfg.affiliateId),
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        booker: { country: 'in', platform: 'desktop' },
-        checkin: inStr,
-        checkout: outStr,
-        coordinates: { latitude: loc.latitude, longitude: loc.longitude, radius: loc.radius },
-        guests: { number_of_adults: numAdults, number_of_rooms: numRooms },
-        currency: String(currency || 'INR').toUpperCase(),
-        rows: Math.max(1, Math.min(20, Number(rows) || 10)),
-        extras: ['extra_charges']
-      })
+      body: JSON.stringify(searchBody)
     });
     if (!res.ok) {
       const txt = await res.text();

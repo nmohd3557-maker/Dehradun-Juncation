@@ -54,6 +54,8 @@ function registerHealthRoutes(router, { db, sseHub }) {
       travelCatalog: {
         ...TRAVEL_CATALOG,
         bus: [...TRAVEL_CATALOG.bus, ...partnerCatalog.buses],
+        train: [...TRAVEL_CATALOG.train, ...partnerCatalog.trains],
+        helicopter: [...TRAVEL_CATALOG.helicopter, ...partnerCatalog.helicopters],
         hotel: [...TRAVEL_CATALOG.hotel, ...partnerCatalog.hotels]
       },
       carpoolExtra: carpoolExtraCatalog,

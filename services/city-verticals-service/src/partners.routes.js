@@ -1,15 +1,17 @@
 const { uid } = require('../../../packages/db/src/db');
-const { BadRequestError, NotFoundError } = require('../../api-gateway/src/core/appError');
+const { BadRequestError, ForbiddenError, NotFoundError } = require('../../api-gateway/src/core/appError');
 const { requireAuth, requireAdmin, requireSelfOrAdmin } = require('../../api-gateway/src/middleware/authMiddleware');
 const { NODES } = require('../../mobility-service/src/mapEngine');
 
-const VALID_PARTNER_CATEGORIES = new Set(['hotel', 'pg', 'rental', 'bus']);
+const VALID_PARTNER_CATEGORIES = new Set(['hotel', 'pg', 'rental', 'bus', 'helicopter', 'train']);
 
 const DEFAULT_IMAGES = {
   hotel: '/assets/hub/travel_hotel.svg',
   pg: '/assets/hub/campus_uni.svg',
   rental: '/assets/hub/travel_bus.svg',
-  bus: '/assets/hub/travel_bus.svg'
+  bus: '/assets/hub/travel_bus.svg',
+  helicopter: '/assets/hub/travel_heli.svg',
+  train: '/assets/hub/travel_train.svg'
 };
 
 function sanitizePartnerRecord(item, actorId, isAdmin) {
@@ -23,15 +25,27 @@ function getApprovedPartnerItems(db) {
 }
 
 function mapPartnerToTravelOption(item) {
+  const durLabels = {
+    hotel: 'Verified Partner Room',
+    bus: 'Direct Partner Route',
+    helicopter: 'DGCA Charter / Joyride',
+    train: 'IRCTC B2B Assisted Desk'
+  };
+  const defTypes = {
+    hotel: 'Budget Family',
+    bus: 'AC Hill Bus',
+    helicopter: 'Char Dham Heli',
+    train: 'Chair Car (CC)'
+  };
   return {
     id: item.id,
     operator: `${item.businessName} ✓`,
     route: `${item.area} • ${item.contactPhone || 'Verified Partner'}`,
-    dep: item.timingsOrRule || (item.category === 'hotel' ? '24x7 Check-in' : 'Daily Schedule'),
-    dur: item.category === 'hotel' ? 'Verified Partner Room' : 'Direct Partner Route',
+    dep: item.timingsOrRule || (item.category === 'hotel' ? '24x7 Check-in' : 'Scheduled Departure'),
+    dur: durLabels[item.category] || 'Verified Partner',
     price: item.price,
     seatsLeft: item.unitsAvailable,
-    type: item.categorySubtype || (item.category === 'hotel' ? 'Budget Family' : 'AC Hill Bus'),
+    type: item.categorySubtype || defTypes[item.category] || 'Standard',
     isPartnerListing: true,
     partnerOwnerId: item.ownerId,
     amenities: item.amenities || []
@@ -75,6 +89,8 @@ function getApprovedPartnerCatalogOverrides(db) {
   return {
     hotels: approved.filter(x => x.category === 'hotel').map(mapPartnerToTravelOption),
     buses: approved.filter(x => x.category === 'bus').map(mapPartnerToTravelOption),
+    helicopters: approved.filter(x => x.category === 'helicopter').map(mapPartnerToTravelOption),
+    trains: approved.filter(x => x.category === 'train').map(mapPartnerToTravelOption),
     pgs: approved.filter(x => x.category === 'pg').map(mapPartnerToPgOption),
     rentals: approved.filter(x => x.category === 'rental').map(mapPartnerToRentalOption)
   };
@@ -113,7 +129,7 @@ function registerPartnerRoutes(router, { db, broadcast }) {
 
     const category = String(body.category || '').trim().toLowerCase();
     if (!VALID_PARTNER_CATEGORIES.has(category)) {
-      throw new BadRequestError('Partner category must be hotel, pg, rental, or bus.');
+      throw new BadRequestError('Partner category must be hotel, pg, rental, bus, helicopter, or train.');
     }
 
     const businessName = String(body.businessName || '').trim().slice(0, 90);
@@ -139,7 +155,9 @@ function registerPartnerRoutes(router, { db, broadcast }) {
         category === 'hotel' ? 'Budget Family'
           : category === 'pg' ? 'Co-ed'
             : category === 'rental' ? 'Scooty'
-              : 'AC Hill Bus'
+              : category === 'helicopter' ? 'Char Dham Heli'
+                : category === 'train' ? 'Chair Car (CC)'
+                  : 'AC Hill Bus'
       ),
       businessName,
       area,

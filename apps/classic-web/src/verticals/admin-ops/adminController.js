@@ -121,10 +121,17 @@ export class AdminController {
       </div>
 
       <div class="card">
-        <div class="card-title"><span>🎫 Travel &amp; Stay Bookings (${travelBookings.length})</span></div>
+        <div class="card-title"><span>🎫 Travel, Train B2B &amp; Heli Charters (${travelBookings.length})</span></div>
         ${travelBookings.length === 0 ? `<div style="font-size:12.5px; color:var(--text-muted);">No Travel &amp; Stay bookings yet.</div>` : `
-          <div class="table-wrap"><table class="data-table"><thead><tr><th>PNR</th><th>Service</th><th>User</th><th>Payment</th><th>Total</th><th>Status</th></tr></thead><tbody>
-            ${travelBookings.slice(0, 12).map(b => `<tr><td><strong>${this.escape(b.pnr || b.id)}</strong></td><td>${this.escape(b.title)}<div style="font-size:11px; color:var(--text-dim);">${this.escape(b.from || '')} → ${this.escape(b.to || '')}</div></td><td>${this.escape(b.userName || b.userId)}</td><td>${this.escape(b.paymentMethod || 'UPI')}</td><td style="color:var(--emerald); font-weight:700;">₹${b.totalAmount || 0}</td><td><span class="status-pill ${b.status === 'cancelled' ? 'cancelled' : 'completed'}">${this.escape(b.status)}</span></td></tr>`).join('')}
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>PNR / Ref</th><th>Service</th><th>User</th><th>Fulfillment</th><th>Total</th><th>Action</th></tr></thead><tbody>
+            ${travelBookings.slice(0, 12).map(b => `<tr>
+              <td><strong>${this.escape(b.pnr || b.id)}</strong>${b.seatAssignment ? `<div style="font-size:10.5px; color:var(--emerald);">${this.escape(b.seatAssignment)}</div>` : ''}</td>
+              <td>${this.escape(b.title)}<div style="font-size:11px; color:var(--text-dim);">${this.escape(b.travelDate || '')} • ${this.escape(b.serviceType.toUpperCase())}</div></td>
+              <td>${this.escape(b.userName || b.userId)}</td>
+              <td><span class="status-pill ${b.fulfillmentStatus === 'pending_operator_pnr' ? 'searching' : 'completed'}">${this.escape(b.fulfillmentStatus || 'confirmed')}</span></td>
+              <td style="color:var(--emerald); font-weight:700;">₹${b.totalAmount || 0}</td>
+              <td>${b.status !== 'cancelled' && ['train', 'helicopter'].includes(b.serviceType) ? `<button class="btn btn-outline btn-sm" data-adm-issue-pnr="${this.escape(b.id)}">🎫 Issue PNR</button>` : '—'}</td>
+            </tr>`).join('')}
           </tbody></table></div>
         `}
       </div>
@@ -326,6 +333,17 @@ export class AdminController {
         await API.verifyPartnerListing(id, { status });
         await this.app.refreshBootstrap();
         this.app.toast(status === 'approved' ? '✅ Partner listing approved & live!' : 'Partner listing marked rejected.');
+      } catch (err) { this.app.toast(err.message, 'error'); }
+    }));
+    this.container.querySelectorAll('[data-adm-issue-pnr]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.admIssuePnr;
+      const pnrNumber = window.prompt('Enter issued IRCTC PNR or DGCA Charter Slot Ref:', `PNR${Math.floor(100000 + Math.random() * 900000)}`);
+      if (!pnrNumber) return;
+      const seatAssignment = window.prompt('Coach / Seat or Helipad Slot (optional):', 'Coach C4-22 / Helipad Pad 1') || '';
+      try {
+        await API.issueTravelPnr(id, { pnrNumber, seatAssignment });
+        await this.app.refreshBootstrap();
+        this.app.toast(`🎫 PNR ${pnrNumber} issued!`);
       } catch (err) { this.app.toast(err.message, 'error'); }
     }));
     this.container.querySelectorAll('[data-adm-cancel-ride]').forEach(btn => btn.addEventListener('click', async () => {

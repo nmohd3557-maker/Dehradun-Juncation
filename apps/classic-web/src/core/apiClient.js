@@ -49,6 +49,8 @@ export const API = {
   matchCarpoolRequest: (id) => apiRequest(`/api/carpools/requests/${id}/match`, { method: 'POST', body: {} }),
   createTravelBooking: (payload) => apiRequest('/api/travel/bookings', { method: 'POST', body: payload }),
   cancelTravelBooking: (id) => apiRequest(`/api/travel/bookings/${id}/cancel`, { method: 'POST', body: {} }),
+  issueTravelPnr: (id, payload) => apiRequest(`/api/travel/bookings/${id}/issue-pnr`, { method: 'POST', body: payload }),
+  checkPnrStatus: (pnr) => apiRequest(`/api/travel/pnr-status?pnr=${encodeURIComponent(pnr)}`),
   listProperties: (params = '') => apiRequest(`/api/properties${params ? '?' + params : ''}`),
   createProperty: (payload) => apiRequest('/api/properties', { method: 'POST', body: payload }),
   inquireProperty: (id, payload) => apiRequest(`/api/properties/${id}/inquire`, { method: 'POST', body: payload }),

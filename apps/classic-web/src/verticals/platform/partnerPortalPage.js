@@ -6,7 +6,9 @@ const PARTNER_CATEGORIES = [
   { id: 'hotel', icon: '🏨', label: 'Hotel / Guest Stay', priceLabel: 'Price / Night (₹)', unitLabel: 'Rooms Open', subtypes: ['Budget Family', 'Hospital Stay', 'Student Stay', 'Hill Boutique'], areaPlaceholder: 'e.g. Mussoorie Rd, Near Max Hospital' },
   { id: 'pg', icon: '🏠', label: 'PG / Hostel', priceLabel: 'Monthly Rent (₹)', unitLabel: 'Beds Open', subtypes: ['Boys', 'Girls', 'Co-ed'], areaPlaceholder: 'e.g. Bidholi / UPES, Clement Town' },
   { id: 'rental', icon: '🛵', label: 'Scooty / Bike Shop', priceLabel: 'Daily Rent (₹)', unitLabel: 'Vehicles Ready', subtypes: ['Scooty', 'Cruiser Bike', 'Adventure Bike', 'EV Scooter'], areaPlaceholder: 'e.g. Dehradun Railway Stn, Rajpur Rd' },
-  { id: 'bus', icon: '🚌', label: 'Bus / Tempo Operator', priceLabel: 'Seat Fare (₹)', unitLabel: 'Seats Open', subtypes: ['AC Hill Bus', 'AC Seater', 'Hill Express'], areaPlaceholder: 'e.g. ISBT Dehradun → Mussoorie / Haridwar' }
+  { id: 'bus', icon: '🚌', label: 'Bus / Tempo Operator', priceLabel: 'Seat Fare (₹)', unitLabel: 'Seats Open', subtypes: ['AC Hill Bus', 'AC Seater', 'Hill Express'], areaPlaceholder: 'e.g. ISBT Dehradun → Mussoorie / Haridwar' },
+  { id: 'helicopter', icon: '🚁', label: 'DGCA Heli Charter', priceLabel: 'Seat / Charter Fare (₹)', unitLabel: 'Heli Seats Open', subtypes: ['Char Dham Heli', 'Do Dham VIP', 'Scenic Joyride'], areaPlaceholder: 'e.g. Sahastradhara Heliport → Kedarnath' },
+  { id: 'train', icon: '🚆', label: 'IRCTC B2B Rail Desk', priceLabel: 'Ticket Fare (₹)', unitLabel: 'Quota Seats', subtypes: ['Chair Car (CC)', 'AC Chair / 2S', 'Sleeper / 3A'], areaPlaceholder: 'e.g. Dehradun (DDN) → New Delhi / Haridwar' }
 ];
 
 export function renderPartnerHubPage(hub) {
@@ -15,6 +17,9 @@ export function renderPartnerHubPage(hub) {
   const user = hub.app.getCurrentUser();
   const allListings = hub.app.state.partnerListings || [];
   const myListings = user ? allListings.filter(x => x.ownerId === user.id) : [];
+  const myPendingPnrs = user
+    ? (hub.app.state.travelBookings || []).filter(b => b.partnerOwnerId === user.id && b.fulfillmentStatus === 'pending_operator_pnr' && b.status !== 'cancelled')
+    : [];
 
   return `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
@@ -86,8 +91,8 @@ export function renderPartnerHubPage(hub) {
                 : `<input class="input" id="ptlTimings" placeholder="${catId === 'bus' ? '08:00 AM • 1h 30m' : '24x7 Check-in'}" />`}
           </div>
           <div style="flex:1;">
-            <label class="loc-label">GST / Shop Reg (Optional)</label>
-            <input class="input" id="ptlGst" placeholder="05AAACS1234F1Z5" style="text-transform:uppercase;" />
+            <label class="loc-label">GST / ${catId === 'helicopter' ? 'DGCA AOC No.' : catId === 'train' ? 'IRCTC B2B ID' : 'Shop Reg'} (Optional)</label>
+            <input class="input" id="ptlGst" placeholder="${catId === 'helicopter' ? 'DGCA-AOC-UK07' : catId === 'train' ? 'IRCTC-PSP-2026' : '05AAACS1234F1Z5'}" style="text-transform:uppercase;" />
           </div>
         </div>
         <div>
@@ -97,6 +102,23 @@ export function renderPartnerHubPage(hub) {
         <button class="btn btn-emerald btn-block" type="submit">Submit for Verification &amp; Live Listing →</button>
       </form>
     </div>
+
+    ${myPendingPnrs.length ? `
+      <div class="card" style="border-color:rgba(245,158,11,0.45);">
+        <div class="card-title"><span>🎫 Operator PNR / Charter Slot Queue (${myPendingPnrs.length})</span></div>
+        ${myPendingPnrs.map(bk => `
+          <div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:12px;">
+            <strong>${escapeHtml(bk.title)}</strong> (${bk.quantity} Pax • ₹${bk.totalAmount})
+            <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(bk.userName)} • ${escapeHtml(bk.travelDate)} ${bk.charterManifest ? `• ${bk.charterManifest.totalWt} kg` : ''}</div>
+            <div class="inline-row" style="gap:5px; margin-top:6px;">
+              <input class="input" id="ptlPnr_${escapeHtml(bk.id)}" placeholder="PNR / DGCA Slot (e.g. IRCTC8841)" style="flex:1;" />
+              <input class="input" id="ptlSeat_${escapeHtml(bk.id)}" placeholder="Coach/Pad (e.g. C4-22 / Pad 1)" style="flex:1;" />
+              <button class="btn btn-emerald btn-sm" data-ptl-issue-pnr="${escapeHtml(bk.id)}">Issue →</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
 
     <div class="card">
       <div class="card-title"><span>📋 My Live &amp; Pending Listings (${myListings.length})</span></div>
@@ -189,6 +211,19 @@ export function bindPartnerHubEvents(hub) {
         await API.updatePartnerListing(id, { available: availStr === 'true' });
         await hub.app.refreshBootstrap();
         hub.app.toast(availStr === 'true' ? 'Listing resumed live.' : 'Listing paused.');
+      } catch (err) { hub.app.toast(err.message, 'error'); }
+    });
+  });
+
+  hub.container.querySelectorAll('[data-ptl-issue-pnr]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.ptlIssuePnr;
+      const pnrNumber = hub.container.querySelector(`#ptlPnr_${id}`)?.value?.trim();
+      const seatAssignment = hub.container.querySelector(`#ptlSeat_${id}`)?.value?.trim();
+      try {
+        await API.issueTravelPnr(id, { pnrNumber, seatAssignment });
+        await hub.app.refreshBootstrap();
+        hub.app.toast('✅ Real PNR / Charter slot issued to passenger!');
       } catch (err) { hub.app.toast(err.message, 'error'); }
     });
   });

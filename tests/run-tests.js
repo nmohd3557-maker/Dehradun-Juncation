@@ -50,7 +50,8 @@ async function invokeRouter(router, method, pathname, body = null, token = null,
     writeHead(status, h) { this.statusCode = status; Object.assign(this.headers, h || {}); },
     end(chunk = '') { this.body += chunk; this.writableEnded = true; }
   };
-  const handlePromise = router.handle(req, res, pathname, new URLSearchParams());
+  const [cleanPath, qs = ''] = String(pathname || '').split('?');
+  const handlePromise = router.handle(req, res, cleanPath, new URLSearchParams(qs));
   if (body !== null && ['POST', 'PATCH', 'PUT'].includes(method)) req.emit('data', Buffer.from(JSON.stringify(body)));
   req.emit('end');
   await handlePromise;
@@ -656,6 +657,44 @@ async function run() {
       userId: 'usr_rahul', serviceType: 'hotel', optionId: ptlHotelId, quantity: 1, paymentMethod: 'upi'
     }, rahulToken);
     assert.strictEqual(soldOut.status, 400);
+  });
+
+  await test('Phase 3 B2B Rail & DGCA Heli Charter: Partner Onboard -> Manifest Booking -> Issue PNR & Lookup', async () => {
+    const admSess = await invokeRouter(router, 'POST', '/api/auth/admin-login', { passcode: ADMIN_PASSCODE });
+    const admToken = admSess.data.token;
+
+    // Register a DGCA Heli Operator and approve via Admin
+    const heliCreate = await invokeRouter(router, 'POST', '/api/partners/listings', {
+      userId: 'usr_rahul', category: 'helicopter', businessName: 'Garhwal Sky Heli Charter',
+      area: 'Sahastradhara -> Kedarnath', price: 8200, unitsAvailable: 4, gstOrRegNo: 'DGCA-AOC-UK07'
+    }, rahulToken);
+    assert.strictEqual(heliCreate.status, 201);
+    const heliId = heliCreate.data.listing.id;
+    assert.strictEqual((await invokeRouter(router, 'PATCH', `/api/partners/listings/${heliId}/verify`, { status: 'approved' }, admToken)).status, 200);
+
+    // Book with DGCA passenger manifest -> starts as pending_operator_pnr
+    const heliBook = await invokeRouter(router, 'POST', '/api/travel/bookings', {
+      userId: 'usr_rahul', serviceType: 'helicopter', optionId: heliId, quantity: 1, paymentMethod: 'upi',
+      fulfillmentMode: 'charter_inquiry',
+      manifest: { p1Name: 'Rahul Sharma', p1Age: 29, p1Wt: 72, p1Pass: 'UK-YATRA-9001', totalWt: 72 }
+    }, rahulToken);
+    assert.strictEqual(heliBook.status, 201);
+    assert.strictEqual(heliBook.data.booking.fulfillmentStatus, 'pending_operator_pnr');
+    assert.strictEqual(heliBook.data.booking.charterManifest.p1Pass, 'UK-YATRA-9001');
+
+    // Partner owner issues real DGCA Charter Slot / PNR
+    const issued = await invokeRouter(router, 'POST', `/api/travel/bookings/${heliBook.data.booking.id}/issue-pnr`, {
+      pnrNumber: 'DGCA-KED-2026', seatAssignment: 'Helipad Pad 2 • 06:15 AM'
+    }, rahulToken);
+    assert.strictEqual(issued.status, 200);
+    assert.strictEqual(issued.data.booking.fulfillmentStatus, 'pnr_issued');
+    assert.strictEqual(issued.data.booking.pnr, 'DGCA-KED-2026');
+
+    // Public PNR status lookup returns issued slot
+    const pnrRes = await invokeRouter(router, 'GET', '/api/travel/pnr-status?pnr=DGCA-KED-2026');
+    assert.strictEqual(pnrRes.status, 200);
+    assert.strictEqual(pnrRes.data.fulfillmentStatus, 'pnr_issued');
+    assert.strictEqual(pnrRes.data.seatAssignment, 'Helipad Pad 2 • 06:15 AM');
   });
 
   db.close();

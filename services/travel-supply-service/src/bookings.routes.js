@@ -1,9 +1,9 @@
 const { uid } = require('../../../packages/db/src/db');
-const { BadRequestError, NotFoundError } = require('../../api-gateway/src/core/appError');
+const { BadRequestError, ForbiddenError, NotFoundError } = require('../../api-gateway/src/core/appError');
 const { generateOtp } = require('../../auth-wallet-service/src/auth.service');
 const { TRAVEL_CATALOG, HOSPITALS, COLLEGES } = require('./superAppCatalog');
 const { sendBookingConfirmation } = require('../../../packages/integrations');
-const { requireSelfOrAdmin } = require('../../api-gateway/src/middleware/authMiddleware');
+const { requireAuth, requireSelfOrAdmin } = require('../../api-gateway/src/middleware/authMiddleware');
 const { findApprovedPartnerListing } = require('../../city-verticals-service/src/partners.routes');
 
 function resolveCatalogBookingOption(serviceType, optionId, db = null) {
@@ -17,14 +17,15 @@ function resolveCatalogBookingOption(serviceType, optionId, db = null) {
       unitPrice: item.price
     };
   }
-  if (['hotel', 'bus'].includes(serviceType) && db) {
+  if (['hotel', 'bus', 'helicopter', 'train'].includes(serviceType) && db) {
     const partner = findApprovedPartnerListing(db, serviceType, optionId);
     if (partner) {
       return {
         title: `${partner.businessName} ✓`,
         routeSummary: `${partner.area} • ${partner.timingsOrRule || partner.categorySubtype}`,
         unitPrice: partner.price,
-        partnerListingId: partner.id
+        partnerListingId: partner.id,
+        partnerOwnerId: partner.ownerId
       };
     }
   }
@@ -93,13 +94,31 @@ function registerBookingRoutes(router, { db, broadcast }) {
       throw new BadRequestError(`Insufficient wallet balance (₹${user.walletBalance}). Need ₹${totalAmount} or choose UPI / Card / Pay at Hotel.`);
     }
 
+    const fulfillmentMode = body.fulfillmentMode || (
+      body.manifest ? 'charter_inquiry'
+        : (catalogItem.partnerListingId && ['helicopter', 'train'].includes(serviceType)) ? 'b2b_pnr'
+          : 'instant'
+    );
     const booking = {
       id: uid('tbk'), pnr: `DJ${Math.floor(100000 + Math.random() * 900000)}`, userId: user.id, userName: user.name, userPhone: user.phone,
       serviceType, optionId: String(body.optionId), title: catalogItem.title, routeSummary: catalogItem.routeSummary,
+      partnerListingId: catalogItem.partnerListingId || null,
+      partnerOwnerId: catalogItem.partnerOwnerId || null,
       pickup: String(body.pickup || 'Dehradun Junction').trim().slice(0, 100), dropoff: String(body.dropoff || catalogItem.routeSummary).trim().slice(0, 120),
       travelDate: body.travelDate || new Date().toISOString().slice(0, 10), travelTime: body.travelTime || '09:00',
       quantity, unitPrice, subtotal, promoCode: appliedPromo, discount, taxes, totalAmount, paymentMethod,
       paymentStatus: paymentMethod === 'pay_at_hotel' ? 'pay_at_hotel' : 'paid', boardingCode: generateOtp(),
+      fulfillmentMode,
+      fulfillmentStatus: ['charter_inquiry', 'b2b_pnr'].includes(fulfillmentMode) ? 'pending_operator_pnr' : 'instant_confirmed',
+      seatAssignment: null,
+      charterManifest: body.manifest && typeof body.manifest === 'object' ? {
+        p1Name: String(body.manifest.p1Name || user.name).slice(0, 80),
+        p1Age: Number(body.manifest.p1Age) || 30,
+        p1Wt: Number(body.manifest.p1Wt) || 70,
+        p1Pass: String(body.manifest.p1Pass || '').slice(0, 40),
+        p2Name: String(body.manifest.p2Name || '').slice(0, 80) || null,
+        totalWt: Number(body.manifest.totalWt) || 70
+      } : null,
       status: 'confirmed', createdAt: new Date().toISOString()
     };
 
@@ -145,6 +164,54 @@ function registerBookingRoutes(router, { db, broadcast }) {
     broadcast('travel_bookings_updated', { travelBookings: db.data.travelBookings });
     broadcast('users_updated', { users: db.data.users, transactions: db.data.transactions });
     json({ booking });
+  });
+
+  router.post('/travel/bookings/:id/issue-pnr', (ctx) => {
+    const actor = requireAuth(ctx);
+    const { params, body, json } = ctx;
+    const booking = (db.data.travelBookings || []).find(b => b.id === params.id);
+    if (!booking) throw new NotFoundError('Booking not found.');
+
+    const isAllowed = actor.role === 'admin' || (booking.partnerOwnerId && booking.partnerOwnerId === actor.userId);
+    if (!isAllowed) {
+      throw new ForbiddenError('Only Admin or the verified partner operator can issue PNR / Charter slot.');
+    }
+
+    const pnrNumber = String(body.pnrNumber || '').trim().toUpperCase().slice(0, 32);
+    if (pnrNumber.length < 4) {
+      throw new BadRequestError('Valid IRCTC PNR or DGCA Charter Reference (>= 4 chars) is required.');
+    }
+    booking.pnr = pnrNumber;
+    booking.seatAssignment = String(body.seatAssignment || '').trim().slice(0, 80) || null;
+    booking.operatorNotes = String(body.operatorNotes || '').trim().slice(0, 160) || null;
+    booking.fulfillmentStatus = 'pnr_issued';
+    booking.pnrIssuedAt = new Date().toISOString();
+
+    db.save();
+    broadcast('travel_bookings_updated', { travelBookings: db.data.travelBookings });
+    sendBookingConfirmation({
+      phone: booking.userPhone,
+      bookingId: booking.pnr,
+      summary: `${booking.title} PNR Issued${booking.seatAssignment ? ' (' + booking.seatAssignment + ')' : ''}`
+    }).catch(() => {});
+    json({ booking });
+  });
+
+  router.get('/travel/pnr-status', ({ query, json }) => {
+    const q = String(query.get('pnr') || '').trim().toUpperCase();
+    if (!q) throw new BadRequestError('PNR query parameter is required.');
+    const match = (db.data.travelBookings || []).find(b => String(b.pnr || '').toUpperCase() === q);
+    if (!match) throw new NotFoundError(`No booking found for PNR "${q}".`);
+    json({
+      pnr: match.pnr,
+      serviceType: match.serviceType,
+      title: match.title,
+      status: match.status,
+      fulfillmentStatus: match.fulfillmentStatus || 'instant_confirmed',
+      seatAssignment: match.seatAssignment || null,
+      travelDate: match.travelDate,
+      travelTime: match.travelTime
+    });
   });
 }
 

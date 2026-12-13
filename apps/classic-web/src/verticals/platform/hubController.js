@@ -85,7 +85,7 @@ import {
   renderTrvGstExpensePage,
   bindTravelPlus2Events
 } from '../travel-supply/travelPlusPages2.js?v=33';
-import { renderPartnerHubPage, bindPartnerHubEvents } from './partnerPortalPage.js?v=1';
+import { renderPartnerHubPage, bindPartnerHubEvents } from './partnerPortalPage.js?v=2';
 import {
   renderHubWalletPage,
   renderHubProfileReferPage,
@@ -127,7 +127,7 @@ import {
   renderSvcHeliManifestPage,
   renderSvcHotelComparePage,
   bindQuickServiceEvents
-} from '../travel-supply/quickServicePages.js?v=37';
+} from '../travel-supply/quickServicePages.js?v=38';
 
 const TRAVEL_HERO_IMAGES = {
   bus: '/assets/hub/travel_bus.svg',
@@ -1953,6 +1953,8 @@ export class HubController {
             <div class="kv-row"><span>PNR / Ref</span><strong>${escapeHtml(b.pnr)}</strong></div>
             <div class="kv-row"><span>Service</span><strong>${escapeHtml(b.title)}</strong></div>
             <div class="kv-row"><span>Date</span><span>${escapeHtml(b.travelDate)} ${escapeHtml(b.travelTime)}</span></div>
+            <div class="kv-row"><span>Fulfillment</span><strong>${b.fulfillmentStatus === 'pending_operator_pnr' ? 'Operator PNR Pending ⏳' : b.fulfillmentStatus === 'pnr_issued' ? 'PNR / Slot Issued ✅' : 'Confirmed ✅'}</strong></div>
+            ${b.seatAssignment ? `<div class="kv-row"><span>Coach / Helipad</span><strong>${escapeHtml(b.seatAssignment)}</strong></div>` : ''}
             <div class="kv-row"><span>Boarding PIN</span><strong style="letter-spacing:0.2em; color:var(--emerald);">${escapeHtml(b.boardingCode)}</strong></div>
             <div class="kv-row total"><span>Total</span><span>₹${b.totalAmount}</span></div>
           </div>
@@ -2021,7 +2023,7 @@ export class HubController {
               <strong>${escapeHtml(b.title)}</strong>
               <span class="status-pill ${b.status === 'confirmed' ? 'completed' : 'cancelled'}">${b.status}</span>
             </div>
-            <div style="color:var(--text-muted); font-size:11px; margin:2px 0;">PNR: ${escapeHtml(b.pnr)} • ${escapeHtml(b.travelDate)} • PIN: ${escapeHtml(b.boardingCode)}</div>
+            <div style="color:var(--text-muted); font-size:11px; margin:2px 0;">PNR: ${escapeHtml(b.pnr)} • ${escapeHtml(b.travelDate)} • PIN: ${escapeHtml(b.boardingCode)}${b.seatAssignment ? ` • ${escapeHtml(b.seatAssignment)}` : ''}</div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
               <strong style="color:var(--emerald);">₹${b.totalAmount}</strong>
               <span style="font-size:11px; color:var(--sky); font-weight:700;">Open Ticket →</span>
@@ -2094,6 +2096,8 @@ export class HubController {
         <div style="font-size:12px; color:var(--text-muted); margin:3px 0 8px;">${escapeHtml(b.routeSummary)}</div>
         <div class="kv-row muted"><span>Pickup / Drop</span><span>${escapeHtml(b.pickup)} → ${escapeHtml(b.dropoff)}</span></div>
         <div class="kv-row muted"><span>Date &amp; Time</span><span>${escapeHtml(b.travelDate)} • ${escapeHtml(b.travelTime)}</span></div>
+        <div class="kv-row muted"><span>Fulfillment</span><strong>${b.fulfillmentStatus === 'pending_operator_pnr' ? 'Operator PNR Pending ⏳' : b.fulfillmentStatus === 'pnr_issued' ? 'Operator PNR Issued ✅' : 'Confirmed'}</strong></div>
+        ${b.seatAssignment ? `<div class="kv-row muted"><span>Coach / Helipad Slot</span><strong>${escapeHtml(b.seatAssignment)}</strong></div>` : ''}
         <div class="kv-row muted"><span>Quantity</span><span>${b.quantity} × ₹${b.unitPrice}</span></div>
         <div class="kv-row muted"><span>Boarding PIN</span><strong style="color:var(--emerald); letter-spacing:0.2em;">${escapeHtml(b.boardingCode)}</strong></div>
         <div class="kv-row total"><span>Total (${escapeHtml(b.paymentMethod.toUpperCase())})</span><span>₹${b.totalAmount}</span></div>
@@ -2557,7 +2561,9 @@ export class HubController {
           routeSummary: this.checkoutItem.routeSummary, pickup: this.travelPickup || 'Dehradun Junction',
           dropoff: this.travelDrop || this.checkoutItem.routeSummary, travelDate: this.travelDate,
           travelTime: this.travelTime, quantity: this.travelSeats, paymentMethod: this.checkoutPay,
-          promoCode: this.checkoutPromo || undefined
+          promoCode: this.checkoutPromo || undefined,
+          fulfillmentMode: this.checkoutItem.fulfillmentMode || undefined,
+          manifest: this.checkoutItem.manifest || undefined
         });
         playChime('success');
         this.checkoutPromo = '';

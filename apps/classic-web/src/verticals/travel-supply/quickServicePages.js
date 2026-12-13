@@ -175,6 +175,10 @@ export function renderSvcTrainHubPage(hub) {
 
   return `
     ${quickSvcTopBar(hub, '🚆 Dehradun (DDN) & Haridwar Rail Hub', 'देहरादून व हरिद्वार ट्रेन टिकट', 'Vande Bharat, Shatabdi, Jan Shatabdi & local Haridwar–Roorkee fast trains.')}
+    <div class="card" style="padding:8px 10px; margin-bottom:8px; border-color:rgba(56,189,248,0.4); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="font-size:11.5px;"><strong>🚆 IRCTC B2B Authorized Rail Desk</strong><div style="color:var(--text-muted); font-size:10.5px;">Partner quotas verify &amp; issue confirmed PNR after checkout.</div></div>
+      <button class="btn btn-outline btn-sm" data-go-screen="partner_hub" style="white-space:nowrap;">+ Rail Desk →</button>
+    </div>
     <div class="card">
       <div class="card-title"><span>🎟️ Coach Class &amp; PNR Tools</span><div class="inline-row" style="gap:4px;"><button class="btn btn-outline btn-sm" data-go-screen="svc_train_status">🕒 Halts &amp; Tatkal</button><button class="btn btn-outline btn-sm" data-go-screen="trv_pnr_lookup">🔍 PNR</button></div></div>
       <div class="tag-cloud" style="margin:0;">
@@ -215,6 +219,10 @@ export function renderSvcHeliHubPage(hub) {
 
   return `
     ${quickSvcTopBar(hub, '🚁 Char Dham Helicopter & Valley Joyrides', 'केदारनाथ हेलीकॉप्टर व जॉयराइड्स', 'Sahastradhara Heliport (Dehradun) to Kedarnath, Do Dham VIP & Mussoorie aerial tours.')}
+    <div class="card" style="padding:8px 10px; margin-bottom:8px; border-color:rgba(16,185,129,0.4); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="font-size:11.5px;"><strong>🚁 DGCA / UCADA Operator Charter Tie-Up</strong><div style="color:var(--text-muted); font-size:10.5px;">Kedarnath shuttle seats &amp; Sahastradhara charters sync via manifest check.</div></div>
+      <button class="btn btn-emerald btn-sm" data-go-screen="partner_hub" style="white-space:nowrap;">+ Heli Operator →</button>
+    </div>
     <div class="card" style="border-color:rgba(56,189,248,0.4);">
       <div class="card-title"><span>⚖️ Heli Weight &amp; Manifest</span><div class="inline-row" style="gap:5px;"><button class="btn btn-emerald btn-sm" data-go-screen="svc_heli_manifest">📋 Manifest Form</button></div></div>
       <div style="font-size:11.5px; color:${overweightKg ? 'var(--amber)' : 'var(--emerald)'}; font-weight:700; margin-bottom:5px;">${overweightKg ? `+₹${weightSurcharge} Overweight (>80 kg)` : 'Standard Weight OK'}</div>
@@ -371,7 +379,9 @@ export function bindQuickServiceEvents(hub) {
       serviceType: 'helicopter',
       title: `${heli.operator} (Manifest: ${totalWt} kg)`,
       routeSummary: `${heli.route} • Yatra Pass: ${p1Pass}`,
-      unitPrice: heli.price
+      unitPrice: heli.price,
+      fulfillmentMode: 'charter_inquiry',
+      manifest: hub.heliManifest
     };
     hub.app.toast(`🚁 DGCA Manifest Verified (${seats} Pax • ${totalWt} kg)!`);
     hub.navigate('checkout');

@@ -19,3 +19,9 @@ services:
         sync: false
       - key: TRAVELPAYOUTS_TRS
         sync: false
+      - key: BOOKING_DEMAND_TOKEN
+        sync: false
+      - key: BOOKING_AFFILIATE_ID
+        sync: false
+      - key: BOOKING_DEMAND_ENV
+        value: production

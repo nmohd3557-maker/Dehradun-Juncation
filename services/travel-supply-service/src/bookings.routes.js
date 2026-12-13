@@ -2,7 +2,7 @@ const { uid } = require('../../../packages/db/src/db');
 const { BadRequestError, ForbiddenError, NotFoundError } = require('../../api-gateway/src/core/appError');
 const { generateOtp } = require('../../auth-wallet-service/src/auth.service');
 const { TRAVEL_CATALOG, HOSPITALS, COLLEGES } = require('./superAppCatalog');
-const { sendBookingConfirmation, fetchDehradunFlights, createPartnerLinks } = require('../../../packages/integrations');
+const { sendBookingConfirmation, fetchDehradunFlights, createPartnerLinks, searchBookingDemandHotels } = require('../../../packages/integrations');
 const { requireAuth, requireSelfOrAdmin } = require('../../api-gateway/src/middleware/authMiddleware');
 const { findApprovedPartnerListing } = require('../../city-verticals-service/src/partners.routes');
 
@@ -246,6 +246,18 @@ function registerBookingRoutes(router, { db, broadcast }) {
     if (!urls.length) throw new BadRequestError('At least one target URL is required.');
     const result = await createPartnerLinks({ urls, subId: body.subId || 'dehradun_junction', shorten: Boolean(body.shorten) });
     json(result);
+  });
+
+  router.get('/travel/booking-hotels', async ({ query, json }) => {
+    const data = await searchBookingDemandHotels({
+      city: query.get('city') || 'dehradun',
+      checkin: query.get('checkin') || '',
+      checkout: query.get('checkout') || '',
+      adults: query.get('adults') || 2,
+      rooms: query.get('rooms') || 1,
+      currency: query.get('currency') || 'INR'
+    });
+    json(data);
   });
 }
 

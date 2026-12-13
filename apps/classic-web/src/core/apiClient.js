@@ -53,6 +53,7 @@ export const API = {
   checkPnrStatus: (pnr) => apiRequest(`/api/travel/pnr-status?pnr=${encodeURIComponent(pnr)}`),
   getTravelFlights: (params = '') => apiRequest(`/api/travel/flights${params ? '?' + params : ''}`),
   getTravelpayoutsDeals: () => apiRequest('/api/travel/partner-hub-deals'),
+  searchBookingHotels: (params = '') => apiRequest(`/api/travel/booking-hotels${params ? '?' + params : ''}`),
   listProperties: (params = '') => apiRequest(`/api/properties${params ? '?' + params : ''}`),
   createProperty: (payload) => apiRequest('/api/properties', { method: 'POST', body: payload }),
   inquireProperty: (id, payload) => apiRequest(`/api/properties/${id}/inquire`, { method: 'POST', body: payload }),

@@ -1,4 +1,4 @@
-import { API } from '../../core/apiClient.js?v=37';
+import { API } from '../../core/apiClient.js?v=38';
 import { playChime } from '../../core/sound.js?v=4';
 import { escapeHtml } from '../../core/utils.js?v=4';
 import {
@@ -128,7 +128,7 @@ import {
   renderSvcHotelComparePage,
   renderSvcFlightHubPage,
   bindQuickServiceEvents
-} from '../travel-supply/quickServicePages.js?v=41';
+} from '../travel-supply/quickServicePages.js?v=42';
 
 const TRAVEL_HERO_IMAGES = {
   bus: '/assets/hub/travel_bus.svg',

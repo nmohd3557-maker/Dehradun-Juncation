@@ -749,6 +749,66 @@ async function run() {
     }
   });
 
+  await test('Booking.com Demand API v3.3: Sandbox Hotels & Mocked Live Search + Details', async () => {
+    const sb = await invokeRouter(router, 'GET', '/api/travel/booking-hotels?city=mussoorie&adults=2&rooms=1');
+    assert.strictEqual(sb.status, 200);
+    assert.strictEqual(sb.data.apiVersion, '3.3');
+    assert.strictEqual(sb.data.city, 'Mussoorie');
+    assert(Array.isArray(sb.data.hotels) && sb.data.hotels.length >= 2);
+
+    const integrations = require('../packages/integrations');
+    const prevTok = process.env.BOOKING_DEMAND_TOKEN;
+    const prevAff = process.env.BOOKING_AFFILIATE_ID;
+    const prevEnv = process.env.BOOKING_DEMAND_ENV;
+    process.env.BOOKING_DEMAND_TOKEN = 'bd_mock_tok';
+    process.env.BOOKING_AFFILIATE_ID = '956509';
+    process.env.BOOKING_DEMAND_ENV = 'sandbox';
+    try {
+      const mockFetch = async (url, opts) => {
+        assert.strictEqual(opts.headers.Authorization, 'Bearer bd_mock_tok');
+        assert.strictEqual(opts.headers['X-Affiliate-Id'], '956509');
+        if (url.includes('/accommodations/search')) {
+          return {
+            ok: true,
+            async json() {
+              return {
+                request_id: 'req_v33_1',
+                data: [{
+                  id: 3882311,
+                  currency: { accommodation: 'INR', booker: 'INR' },
+                  price: { book: 5400, total: 5400 },
+                  url: 'https://www.booking.com/hotel/in/dehradun-test.html?aid=956509'
+                }]
+              };
+            }
+          };
+        }
+        return {
+          ok: true,
+          async json() {
+            return {
+              data: [{
+                id: 3882311,
+                name: { 'en-gb': 'Rajpur Foothills Boutique Hotel' },
+                location: { address: 'Rajpur Road, Dehradun' },
+                rating: { review_score: 9.1 }
+              }]
+            };
+          }
+        };
+      };
+      const res = await integrations.searchBookingDemandHotels({ city: 'dehradun', checkin: '2027-01-10', checkout: '2027-01-12', fetchImpl: mockFetch });
+      assert.strictEqual(res.provider, 'booking_demand_v3_3_sandbox');
+      assert.strictEqual(res.hotels[0].name, 'Rajpur Foothills Boutique Hotel');
+      assert.strictEqual(res.hotels[0].price, 5400);
+      assert(res.hotels[0].url.includes('aid=956509'));
+    } finally {
+      if (prevTok === undefined) delete process.env.BOOKING_DEMAND_TOKEN; else process.env.BOOKING_DEMAND_TOKEN = prevTok;
+      if (prevAff === undefined) delete process.env.BOOKING_AFFILIATE_ID; else process.env.BOOKING_AFFILIATE_ID = prevAff;
+      if (prevEnv === undefined) delete process.env.BOOKING_DEMAND_ENV; else process.env.BOOKING_DEMAND_ENV = prevEnv;
+    }
+  });
+
   db.close();
   for (const p of [testDbPath, `${testDbPath.replace(/\.json$/i, '.sqlite')}`, `${testDbPath.replace(/\.json$/i, '.sqlite')}-wal`, `${testDbPath.replace(/\.json$/i, '.sqlite')}-shm`]) {
     if (fs.existsSync(p)) fs.unlinkSync(p);

@@ -8,7 +8,7 @@ const studentHubCatalog = require('../../../city-verticals-service/src/studentHu
 const explorePropertyCatalog = require('../../../city-verticals-service/src/explorePropertyCatalog');
 const travelPlusCatalog = require('../../../travel-supply-service/src/travelPlusCatalog');
 const carpoolExtraCatalog = require('../../../mobility-service/src/carpoolExtraCatalog');
-const { getPaymentProvider, getNotificationProvider, getTravelpayoutsConfig } = require('../../../../packages/integrations');
+const { getPaymentProvider, getNotificationProvider, getTravelpayoutsConfig, getBookingDemandConfig } = require('../../../../packages/integrations');
 const { getApprovedPartnerCatalogOverrides } = require('../../../city-verticals-service/src/partners.routes');
 const { sanitizeBootstrapForUser } = require('../core/sanitizer');
 
@@ -22,7 +22,8 @@ function registerHealthRoutes(router, { db, sseHub }) {
         payment: getPaymentProvider(),
         sms: getNotificationProvider(),
         maps: process.env.MAPS_PROVIDER || 'osm_local',
-        travelpayouts: getTravelpayoutsConfig().provider
+        travelpayouts: getTravelpayoutsConfig().provider,
+        bookingDemand: getBookingDemandConfig().provider
       },
       stats: {
         users: db.data.users.length, drivers: db.data.drivers.length,

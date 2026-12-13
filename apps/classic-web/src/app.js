@@ -1,9 +1,9 @@
-import { API, getAuthToken, setAuthToken } from './core/apiClient.js?v=37';
+import { API, getAuthToken, setAuthToken } from './core/apiClient.js?v=38';
 import { connectSSE } from './core/realtime.js?v=35';
 import { playChime, setSoundEnabled, isSoundEnabled } from './core/sound.js?v=4';
 import { escapeHtml } from './core/utils.js?v=4';
 import { CityMapRenderer } from './components/mapRenderer.js?v=35';
-import { HubController } from './verticals/platform/hubController.js?v=42';
+import { HubController } from './verticals/platform/hubController.js?v=43';
 import { RiderController } from './verticals/cabs-carpool/riderController.js?v=36';
 import { ExploreController } from './verticals/holidays-explore/exploreController.js?v=32';
 import { CarpoolController } from './verticals/cabs-carpool/carpoolController.js?v=35';

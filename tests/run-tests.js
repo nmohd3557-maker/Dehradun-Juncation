@@ -697,6 +697,58 @@ async function run() {
     assert.strictEqual(pnrRes.data.seatAssignment, 'Helipad Pad 2 • 06:15 AM');
   });
 
+  await test('Travelpayouts Integration: Sandbox Flights (DED) & Mocked Live API + Partner Links', async () => {
+    const flRes = await invokeRouter(router, 'GET', '/api/travel/flights?origin=DEL&destination=DED');
+    assert.strictEqual(flRes.status, 200);
+    assert.strictEqual(flRes.data.origin, 'DEL');
+    assert.strictEqual(flRes.data.destination, 'DED');
+    assert(Array.isArray(flRes.data.flights) && flRes.data.flights.length >= 1);
+    assert(flRes.data.flights[0].bookingUrl.includes('aviasales.com'));
+
+    const dealsRes = await invokeRouter(router, 'GET', '/api/travel/partner-hub-deals');
+    assert.strictEqual(dealsRes.status, 200);
+    assert(Array.isArray(dealsRes.data.deals) && dealsRes.data.deals.length >= 4);
+
+    // Mocked live Travelpayouts v3 + Partner Links API test
+    const integrations = require('../packages/integrations');
+    const prevTok = process.env.TRAVELPAYOUTS_TOKEN;
+    const prevMrk = process.env.TRAVELPAYOUTS_MARKER;
+    const prevTrs = process.env.TRAVELPAYOUTS_TRS;
+    process.env.TRAVELPAYOUTS_TOKEN = 'tp_mock_tok';
+    process.env.TRAVELPAYOUTS_MARKER = '555111';
+    process.env.TRAVELPAYOUTS_TRS = '999222';
+    try {
+      const mockFetch = async (url) => {
+        if (url.includes('prices_for_dates')) {
+          return {
+            ok: true,
+            async json() {
+              return { currency: 'inr', data: [{ origin: 'BOM', destination: 'DED', airline: '6E', flight_number: '5032', price: 4899, transfers: 0, duration_to: 135, departure_at: '2026-12-20T09:45:00+05:30', link: '/search/BOM2012DED1' }] };
+            }
+          };
+        }
+        return {
+          ok: true,
+          async json() {
+            return { result: { links: [{ url: 'https://www.booking.com/city/in/dehradun.html', partner_url: 'https://tp.media/r?marker=555111&p=4114' }] } };
+          }
+        };
+      };
+      const liveFlights = await integrations.fetchDehradunFlights({ origin: 'BOM', destination: 'DED', departureAt: '2026-12-20', fetchImpl: mockFetch });
+      assert.strictEqual(liveFlights.provider, 'travelpayouts');
+      assert.strictEqual(liveFlights.flights[0].price, 4899);
+      assert(liveFlights.flights[0].bookingUrl.includes('marker=555111'));
+
+      const liveLinks = await integrations.createPartnerLinks({ urls: ['https://www.booking.com/city/in/dehradun.html'], fetchImpl: mockFetch });
+      assert.strictEqual(liveLinks.monetizedApi, true);
+      assert(liveLinks.links[0].partnerUrl.includes('tp.media'));
+    } finally {
+      if (prevTok === undefined) delete process.env.TRAVELPAYOUTS_TOKEN; else process.env.TRAVELPAYOUTS_TOKEN = prevTok;
+      if (prevMrk === undefined) delete process.env.TRAVELPAYOUTS_MARKER; else process.env.TRAVELPAYOUTS_MARKER = prevMrk;
+      if (prevTrs === undefined) delete process.env.TRAVELPAYOUTS_TRS; else process.env.TRAVELPAYOUTS_TRS = prevTrs;
+    }
+  });
+
   db.close();
   for (const p of [testDbPath, `${testDbPath.replace(/\.json$/i, '.sqlite')}`, `${testDbPath.replace(/\.json$/i, '.sqlite')}-wal`, `${testDbPath.replace(/\.json$/i, '.sqlite')}-shm`]) {
     if (fs.existsSync(p)) fs.unlinkSync(p);

@@ -13,3 +13,9 @@ services:
         generateValue: true
       - key: ADMIN_PASSCODE
         generateValue: true
+      - key: TRAVELPAYOUTS_TOKEN
+        sync: false
+      - key: TRAVELPAYOUTS_MARKER
+        sync: false
+      - key: TRAVELPAYOUTS_TRS
+        sync: false

@@ -1,4 +1,4 @@
-import { API } from '../../core/apiClient.js?v=35';
+import { API } from '../../core/apiClient.js?v=37';
 import { playChime } from '../../core/sound.js?v=4';
 import { escapeHtml } from '../../core/utils.js?v=4';
 
@@ -286,6 +286,19 @@ export function renderSvcHotelHubPage(hub) {
       </div>
     `).join('')}
 
+    <div class="card" style="border-color:rgba(56,189,248,0.4);">
+      <div class="card-title"><span>🌍 Live Hotel Deals (Travelpayouts)</span><button class="btn btn-outline btn-sm" id="btnLoadTpDeals">🔄 Refresh</button></div>
+      ${hub.tpHotelDeals?.length ? hub.tpHotelDeals.map(d => `
+        <a href="${escapeHtml(d.partnerUrl)}" target="_blank" rel="noopener" class="place-click-card" style="display:flex; justify-content:space-between; align-items:center; padding:7px 4px; border-bottom:1px dashed var(--border); text-decoration:none; color:inherit; font-size:12px;">
+          <div><strong>${escapeHtml(d.title)}</strong><div style="font-size:10.5px; color:var(--text-muted);">${escapeHtml(d.badge)} ${d.monetized ? '• Partner Tracked ✓' : ''}</div></div>
+          <span style="color:var(--emerald); font-weight:800;">Open →</span>
+        </a>
+      `).join('') : `
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:7px;">Dehradun, Mussoorie, Rishikesh aur Haridwar ke live global hotel rates dekhein.</div>
+        <button class="btn btn-emerald btn-sm btn-block" id="btnLoadTpDeals">🌍 Load Live Hotel Rates →</button>
+      `}
+    </div>
+
     <div class="inline-row" style="gap:6px;">
       <button class="btn btn-outline btn-sm" data-go-screen="trv_workation_pets" style="flex:1;">💻 Workation &amp; Pet Stays</button>
       <button class="btn btn-outline btn-sm" data-go-screen="trv_stay_checklist" style="flex:1;">🔑 Check-In Rules</button>
@@ -385,6 +398,39 @@ export function bindQuickServiceEvents(hub) {
     };
     hub.app.toast(`🚁 DGCA Manifest Verified (${seats} Pax • ${totalWt} kg)!`);
     hub.navigate('checkout');
+  });
+
+  const runFlightSearch = async (orig, dest, dep, directOnly) => {
+    try {
+      hub.tpFlightQuery = { origin: orig, destination: dest, departureAt: dep, direct: directOnly };
+      const qs = new URLSearchParams({ origin: orig, destination: dest, departureAt: dep || '', direct: directOnly ? 'true' : 'false' });
+      hub.tpFlightRes = await API.getTravelFlights(qs.toString());
+      hub.render();
+    } catch (err) {
+      hub.app.toast(err.message, 'error');
+    }
+  };
+  hub.container.querySelector('#frmTpFlights')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const orig = hub.container.querySelector('#tpOrig')?.value || 'DEL';
+    const dest = hub.container.querySelector('#tpDest')?.value || 'DED';
+    const dep = hub.container.querySelector('#tpDep')?.value || '';
+    const directOnly = Boolean(hub.container.querySelector('#tpDirect')?.checked);
+    runFlightSearch(orig, dest, dep, directOnly);
+  });
+  hub.container.querySelectorAll('[data-tp-route]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [orig, dest] = btn.dataset.tpRoute.split('|');
+      runFlightSearch(orig, dest, hub.tpFlightQuery?.departureAt || '', Boolean(hub.tpFlightQuery?.direct));
+    });
+  });
+  hub.container.querySelector('#btnLoadTpDeals')?.addEventListener('click', async () => {
+    try {
+      const res = await API.getTravelpayoutsDeals();
+      hub.tpHotelDeals = res.deals || [];
+      hub.render();
+      hub.app.toast(res.monetizedApi ? '🌍 Live Travelpayouts hotel links loaded!' : '🌍 Live hotel links loaded!');
+    } catch (err) { hub.app.toast(err.message, 'error'); }
   });
 }
 
@@ -576,5 +622,55 @@ export function renderSvcHotelComparePage(hub) {
         </div>
       `;
     }).join('')}
+  `;
+}
+
+export function renderSvcFlightHubPage(hub) {
+  const q = hub.tpFlightQuery || { origin: 'DEL', destination: 'DED', departureAt: new Date().toISOString().slice(0, 7), direct: false };
+  const res = hub.tpFlightRes || null;
+  const flights = res?.flights || [];
+  const presets = [
+    ['DEL', 'DED', 'Delhi → Dehradun'],
+    ['BOM', 'DED', 'Mumbai → Dehradun'],
+    ['BLR', 'DED', 'Bengaluru → Dehradun'],
+    ['HYD', 'DED', 'Hyderabad → Dehradun'],
+    ['DED', 'DEL', 'Dehradun → Delhi']
+  ];
+
+  return `
+    ${quickSvcTopBar(hub, '✈️ Jolly Grant Airport (DED) Flights', 'देहरादून फ्लाइट टिकट (Travelpayouts)', 'Search live Aviasales / Travelpayouts airfares to & from Dehradun (DED).')}
+    <div class="card">
+      <div class="card-title"><span>🔍 Search Dehradun Flights</span><span class="status-pill ${res?.provider === 'travelpayouts' ? 'completed' : 'searching'}">${res ? (res.provider === 'travelpayouts' ? 'Travelpayouts Live' : 'Sandbox Estimates') : 'Ready'}</span></div>
+      <div class="quick-chips" style="margin:0 0 8px;">
+        ${presets.map(([o, d, lbl]) => `<button type="button" class="chip-btn" data-tp-route="${o}|${d}">${lbl}</button>`).join('')}
+      </div>
+      <form id="frmTpFlights" style="display:flex; flex-direction:column; gap:7px;">
+        <div class="inline-row">
+          <div style="flex:1;"><label class="loc-label">From (IATA)</label><input class="input" id="tpOrig" value="${escapeHtml(q.origin)}" maxlength="3" style="text-transform:uppercase;" required /></div>
+          <div style="flex:1;"><label class="loc-label">To (IATA)</label><input class="input" id="tpDest" value="${escapeHtml(q.destination)}" maxlength="3" style="text-transform:uppercase;" required /></div>
+          <div style="flex:1.2;"><label class="loc-label">Month / Date</label><input class="input" id="tpDep" value="${escapeHtml(q.departureAt || '')}" placeholder="YYYY-MM" /></div>
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;"><input type="checkbox" id="tpDirect" ${q.direct ? 'checked' : ''} /> Non-stop flights only</label>
+        <button class="btn btn-primary btn-block" type="submit">✈️ Search Live Airfares →</button>
+      </form>
+    </div>
+
+    ${res ? `
+      <div class="card">
+        <div class="card-title"><span>🎫 ${escapeHtml(res.origin)} → ${escapeHtml(res.destination)} (${flights.length})</span><button class="btn btn-outline btn-sm" data-hub-cab="n_airport">🚕 Airport Cab (₹699)</button></div>
+        ${flights.length === 0 ? `<div style="font-size:12px; color:var(--text-muted);">No direct cached flights found for this date — uncheck "Non-stop" or try another month.</div>` : flights.map(f => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); font-size:12px;">
+            <div>
+              <strong>✈️ ${escapeHtml(f.flightNumber)} (${escapeHtml(f.origin)} → ${escapeHtml(f.destination)})</strong>
+              <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(String(f.departureAt).slice(0, 16).replace('T', ' '))} • ${f.transfers === 0 ? 'Non-stop' : `${f.transfers} stop`} ${f.durationMin ? `• ${f.durationMin}m` : ''}</div>
+            </div>
+            <div style="text-align:right; flex-shrink:0;">
+              <strong style="color:var(--emerald); font-size:15px;">₹${Number(f.price || 0).toLocaleString()}</strong>
+              <div><a class="btn btn-emerald btn-sm" href="${escapeHtml(f.bookingUrl)}" target="_blank" rel="noopener" style="margin-top:3px; text-decoration:none;">Book →</a></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
   `;
 }

@@ -2,7 +2,7 @@ const { uid } = require('../../../packages/db/src/db');
 const { BadRequestError, ForbiddenError, NotFoundError } = require('../../api-gateway/src/core/appError');
 const { generateOtp } = require('../../auth-wallet-service/src/auth.service');
 const { TRAVEL_CATALOG, HOSPITALS, COLLEGES } = require('./superAppCatalog');
-const { sendBookingConfirmation } = require('../../../packages/integrations');
+const { sendBookingConfirmation, fetchDehradunFlights, createPartnerLinks } = require('../../../packages/integrations');
 const { requireAuth, requireSelfOrAdmin } = require('../../api-gateway/src/middleware/authMiddleware');
 const { findApprovedPartnerListing } = require('../../city-verticals-service/src/partners.routes');
 
@@ -212,6 +212,40 @@ function registerBookingRoutes(router, { db, broadcast }) {
       travelDate: match.travelDate,
       travelTime: match.travelTime
     });
+  });
+
+  router.get('/travel/flights', async ({ query, json }) => {
+    const origin = query.get('origin') || 'DEL';
+    const destination = query.get('destination') || 'DED';
+    const departureAt = query.get('departureAt') || '';
+    const direct = query.get('direct') === 'true';
+    const data = await fetchDehradunFlights({ origin, destination, departureAt, direct });
+    json(data);
+  });
+
+  router.get('/travel/partner-hub-deals', async ({ json }) => {
+    const targets = [
+      { id: 'tp_ddn_hotels', title: 'Dehradun Hotels (Live Rates)', badge: 'Booking.com / Travelpayouts', url: 'https://www.booking.com/city/in/dehradun.html' },
+      { id: 'tp_mus_hotels', title: 'Mussoorie Hill Resorts & Cottages', badge: 'Booking.com / Travelpayouts', url: 'https://www.booking.com/city/in/mussoorie.html' },
+      { id: 'tp_rsk_hotels', title: 'Rishikesh Ganga Retreats & Stays', badge: 'Booking.com / Travelpayouts', url: 'https://www.booking.com/city/in/rishikesh.html' },
+      { id: 'tp_hdw_hotels', title: 'Haridwar Ghat Hotels', badge: 'Booking.com / Travelpayouts', url: 'https://www.booking.com/city/in/haridwar.html' }
+    ];
+    const linkRes = await createPartnerLinks({ urls: targets.map(t => t.url), subId: 'dehradun_hotels' });
+    const deals = targets.map((t, idx) => ({
+      ...t,
+      partnerUrl: linkRes.links[idx]?.partnerUrl || t.url,
+      monetized: Boolean(linkRes.links[idx]?.monetized)
+    }));
+    json({ provider: linkRes.provider, monetizedApi: Boolean(linkRes.monetizedApi), deals });
+  });
+
+  router.post('/travel/partner-links', async (ctx) => {
+    requireAuth(ctx);
+    const { body, json } = ctx;
+    const urls = Array.isArray(body.urls) ? body.urls : [body.url].filter(Boolean);
+    if (!urls.length) throw new BadRequestError('At least one target URL is required.');
+    const result = await createPartnerLinks({ urls, subId: body.subId || 'dehradun_junction', shorten: Boolean(body.shorten) });
+    json(result);
   });
 }
 

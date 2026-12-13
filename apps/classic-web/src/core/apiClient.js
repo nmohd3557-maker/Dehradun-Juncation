@@ -51,6 +51,8 @@ export const API = {
   cancelTravelBooking: (id) => apiRequest(`/api/travel/bookings/${id}/cancel`, { method: 'POST', body: {} }),
   issueTravelPnr: (id, payload) => apiRequest(`/api/travel/bookings/${id}/issue-pnr`, { method: 'POST', body: payload }),
   checkPnrStatus: (pnr) => apiRequest(`/api/travel/pnr-status?pnr=${encodeURIComponent(pnr)}`),
+  getTravelFlights: (params = '') => apiRequest(`/api/travel/flights${params ? '?' + params : ''}`),
+  getTravelpayoutsDeals: () => apiRequest('/api/travel/partner-hub-deals'),
   listProperties: (params = '') => apiRequest(`/api/properties${params ? '?' + params : ''}`),
   createProperty: (payload) => apiRequest('/api/properties', { method: 'POST', body: payload }),
   inquireProperty: (id, payload) => apiRequest(`/api/properties/${id}/inquire`, { method: 'POST', body: payload }),

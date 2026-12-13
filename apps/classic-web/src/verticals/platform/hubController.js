@@ -1,4 +1,4 @@
-import { API } from '../../core/apiClient.js?v=36';
+import { API } from '../../core/apiClient.js?v=37';
 import { playChime } from '../../core/sound.js?v=4';
 import { escapeHtml } from '../../core/utils.js?v=4';
 import {
@@ -126,8 +126,9 @@ import {
   renderSvcTrainStatusPage,
   renderSvcHeliManifestPage,
   renderSvcHotelComparePage,
+  renderSvcFlightHubPage,
   bindQuickServiceEvents
-} from '../travel-supply/quickServicePages.js?v=39';
+} from '../travel-supply/quickServicePages.js?v=40';
 
 const TRAVEL_HERO_IMAGES = {
   bus: '/assets/hub/travel_bus.svg',
@@ -471,6 +472,7 @@ export class HubController {
       svc_train_status: () => renderSvcTrainStatusPage(this),
       svc_heli_manifest: () => renderSvcHeliManifestPage(this),
       svc_hotel_compare: () => renderSvcHotelComparePage(this),
+      svc_flight_hub: () => renderSvcFlightHubPage(this),
       checkout: () => this.renderCheckout(),
       success: () => this.renderSuccess(),
       my_bookings: () => this.renderMyBookings(),
@@ -509,7 +511,7 @@ export class HubController {
 
     const activeNav =
       ['my_bookings', 'booking_detail', 'ride_detail', 'city_order_detail', 'hub_wallet', 'hub_profile_refer', 'trv_pnr_lookup'].includes(this.screen) ? 'my_bookings'
-        : ['travel', 'travel_detail', 'checkout', 'success', 'rentals', 'rental_detail', 'vikram', 'vikram_detail', 'shifting', 'parcel_send', 'live_alerts', 'svc_carpool_hub', 'svc_cab_hub', 'svc_bus_hub', 'svc_train_hub', 'svc_heli_hub', 'svc_hotel_hub', 'svc_bus_seatmap', 'svc_train_status', 'svc_heli_manifest', 'svc_hotel_compare', 'trv_hourly_stays', 'trv_outstation_cabs', 'trv_holiday_packages', 'trv_isbt_guide', 'trv_station_airport', 'trv_deals_coupons', 'trv_refund_policy', 'trv_workation_pets', 'trv_train_guide', 'trv_group_fleet', 'trv_highway_tolls', 'trv_stay_checklist', 'trv_rewards_pass', 'trv_gst_expense'].includes(this.screen) ? 'travel'
+        : ['travel', 'travel_detail', 'checkout', 'success', 'rentals', 'rental_detail', 'vikram', 'vikram_detail', 'shifting', 'parcel_send', 'live_alerts', 'svc_carpool_hub', 'svc_cab_hub', 'svc_bus_hub', 'svc_train_hub', 'svc_heli_hub', 'svc_hotel_hub', 'svc_bus_seatmap', 'svc_train_status', 'svc_heli_manifest', 'svc_hotel_compare', 'svc_flight_hub', 'trv_hourly_stays', 'trv_outstation_cabs', 'trv_holiday_packages', 'trv_isbt_guide', 'trv_station_airport', 'trv_deals_coupons', 'trv_refund_policy', 'trv_workation_pets', 'trv_train_guide', 'trv_group_fleet', 'trv_highway_tolls', 'trv_stay_checklist', 'trv_rewards_pass', 'trv_gst_expense'].includes(this.screen) ? 'travel'
           : ['sos', 'sos_dispute', 'sos_faqs', 'hub_offline_pack', 'visitor_guide'].includes(this.screen) ? 'sos'
             : 'home';
 
@@ -592,6 +594,7 @@ export class HubController {
       svc_train_status: 'anim-travel',
       svc_heli_manifest: 'anim-travel',
       svc_hotel_compare: 'anim-travel',
+      svc_flight_hub: 'anim-travel',
       checkout: 'anim-checkout',
       success: 'anim-success',
       my_bookings: 'anim-bookings',
@@ -1777,6 +1780,7 @@ export class HubController {
           <button class="chip-btn" data-go-screen="trv_pnr_lookup">🔍 Live PNR Lookup</button>
           <button class="chip-btn" data-go-screen="svc_heli_manifest">🚁 Heli Manifest</button>
           <button class="chip-btn" data-go-screen="svc_hotel_compare">🏨 Hotel Compare</button>
+          <button class="chip-btn" data-go-screen="svc_flight_hub" style="border-color:var(--sky); color:var(--sky);">✈️ DED Flights (Travelpayouts)</button>
         </div>
       </div>
 

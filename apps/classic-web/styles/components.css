@@ -176,11 +176,11 @@ table.data-table th { color: var(--text-muted); font-size: 11px; text-transform:
 .hub-search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; opacity: 0.65; pointer-events: none; }
 .hub-search-input { width: 100%; padding: 10px 12px 10px 36px !important; border-radius: 12px !important; font-size: 13px !important; background: var(--surface) !important; border: 1px solid var(--border-strong) !important; }
 .hub-search-input:focus { border-color: var(--emerald) !important; box-shadow: 0 0 0 3px var(--emerald-soft); }
-.mmt-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 12px; }
-.mmt-ico-btn { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); cursor: pointer; transition: all 0.16s ease; }
-.mmt-ico-btn:hover { transform: translateY(-2px); border-color: var(--emerald); background: var(--surface-3); }
-.mmt-ico-btn span { font-size: 17px; line-height: 1; }
-.mmt-ico-btn small { font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--text-muted); }
+.service-shortcut-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 12px; }
+.service-shortcut-btn { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); cursor: pointer; transition: all 0.16s ease; }
+.service-shortcut-btn:hover { transform: translateY(-2px); border-color: var(--emerald); background: var(--surface-3); }
+.service-shortcut-btn span { font-size: 17px; line-height: 1; }
+.service-shortcut-btn small { font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--text-muted); }
 .purpose-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 10px; }
 .purpose-card {
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
@@ -281,7 +281,7 @@ table.data-table th { color: var(--text-muted); font-size: 11px; text-transform:
 /* Transparent Frosted Glass inside Home Full so living background motion shines clearly */
 .side-panel.home-full #hubView .card,
 .side-panel.home-full #hubView .purpose-card,
-.side-panel.home-full #hubView .mmt-ico-btn,
+.side-panel.home-full #hubView .service-shortcut-btn,
 .side-panel.home-full #hubView .svc-tile,
 .side-panel.home-full #hubView .iti-card,
 .side-panel.home-full #hubView .explore-weather-bar,
@@ -311,7 +311,7 @@ table.data-table th { color: var(--text-muted); font-size: 11px; text-transform:
 }
 [data-theme="light"] .side-panel.home-full #hubView .card,
 [data-theme="light"] .side-panel.home-full #hubView .purpose-card,
-[data-theme="light"] .side-panel.home-full #hubView .mmt-ico-btn,
+[data-theme="light"] .side-panel.home-full #hubView .service-shortcut-btn,
 [data-theme="light"] .side-panel.home-full #hubView .svc-tile,
 [data-theme="light"] .side-panel.home-full #hubView .iti-card,
 [data-theme="light"] .side-panel.home-full #hubView .explore-weather-bar,
@@ -339,7 +339,7 @@ table.data-table th { color: var(--text-muted); font-size: 11px; text-transform:
 /* Section-Aware Contextual Animations */
 @keyframes panelFadeSlide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes cardRiseIn { from { opacity: 0; transform: translateY(16px) scale(0.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes mmtIconPop { from { opacity: 0; transform: translateY(10px) scale(0.88); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes serviceIconPop { from { opacity: 0; transform: translateY(10px) scale(0.88); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes medClinicalSlide { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes medBeacon { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.55); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); } }
 @keyframes stuStepUp { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -359,12 +359,12 @@ table.data-table th { color: var(--text-muted); font-size: 11px; text-transform:
 .admin-view:not(.hidden) .kpi-card:nth-child(6) { animation-delay: 0.2s; }
 
 /* Home: Quick service tile pop & 4-card stagger */
-.hub-content.anim-home .mmt-ico-btn { animation: mmtIconPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.hub-content.anim-home .mmt-ico-btn:nth-child(2) { animation-delay: 0.03s; }
-.hub-content.anim-home .mmt-ico-btn:nth-child(3) { animation-delay: 0.06s; }
-.hub-content.anim-home .mmt-ico-btn:nth-child(4) { animation-delay: 0.09s; }
-.hub-content.anim-home .mmt-ico-btn:nth-child(5) { animation-delay: 0.12s; }
-.hub-content.anim-home .mmt-ico-btn:nth-child(6) { animation-delay: 0.15s; }
+.hub-content.anim-home .service-shortcut-btn { animation: serviceIconPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hub-content.anim-home .service-shortcut-btn:nth-child(2) { animation-delay: 0.03s; }
+.hub-content.anim-home .service-shortcut-btn:nth-child(3) { animation-delay: 0.06s; }
+.hub-content.anim-home .service-shortcut-btn:nth-child(4) { animation-delay: 0.09s; }
+.hub-content.anim-home .service-shortcut-btn:nth-child(5) { animation-delay: 0.12s; }
+.hub-content.anim-home .service-shortcut-btn:nth-child(6) { animation-delay: 0.15s; }
 .hub-content.anim-home .purpose-card { animation: cardRiseIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hub-content.anim-home .purpose-card:nth-child(2) { animation-delay: 0.05s; }
 .hub-content.anim-home .purpose-card:nth-child(3) { animation-delay: 0.1s; }
@@ -384,7 +384,7 @@ table.data-table th { color: var(--text-muted); font-size: 11px; text-transform:
 
 /* Explore (Dehradun & Uttarakhand): Horizon glide + Ken Burns hero settle */
 .hub-content.anim-explore .explore-weather-bar { animation: panelFadeSlide 0.28s ease-out both; }
-.hub-content.anim-explore .iti-card { animation: mmtIconPop 0.32s ease-out both; }
+.hub-content.anim-explore .iti-card { animation: serviceIconPop 0.32s ease-out both; }
 .hub-content.anim-explore .iti-card:nth-child(2) { animation-delay: 0.05s; }
 .hub-content.anim-explore .iti-card:nth-child(3) { animation-delay: 0.1s; }
 .hub-content.anim-explore .iti-card:nth-child(4) { animation-delay: 0.15s; }
@@ -401,7 +401,7 @@ table.data-table th { color: var(--text-muted); font-size: 11px; text-transform:
 .hub-content.anim-scenic-page .card:nth-of-type(5) { animation-delay: 0.2s; }
 
 /* Travel, Checkout, Success & Bookings */
-.hub-content.anim-travel .svc-tile { animation: mmtIconPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hub-content.anim-travel .svc-tile { animation: serviceIconPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hub-content.anim-travel .svc-tile:nth-child(2) { animation-delay: 0.03s; }
 .hub-content.anim-travel .svc-tile:nth-child(3) { animation-delay: 0.06s; }
 .hub-content.anim-travel .svc-tile:nth-child(4) { animation-delay: 0.09s; }

@@ -17,9 +17,9 @@ function quickSvcTopBar(hub, titleEn, titleHi, subText) {
       <button class="btn btn-outline btn-sm" data-go-screen="home">← ${hub.t('Home', 'होम')}</button>
       <button class="btn btn-outline btn-sm" data-go-screen="travel">🧭 ${hub.t('All Travel & Checkout', 'ट्रैवल हब')}</button>
     </div>
-    <div class="mmt-strip" style="margin-bottom:9px;">
+    <div class="service-shortcut-strip" style="margin-bottom:9px;">
       ${QUICK_SVC_BAR.map(s => `
-        <button class="mmt-ico-btn ${hub.screen === s.screen ? 'active-tool' : ''}" data-go-screen="${s.screen}" style="${hub.screen === s.screen ? 'border-color:var(--emerald); background:var(--emerald-soft);' : ''}">
+        <button class="service-shortcut-btn ${hub.screen === s.screen ? 'active-tool' : ''}" data-go-screen="${s.screen}" style="${hub.screen === s.screen ? 'border-color:var(--emerald); background:var(--emerald-soft);' : ''}">
           <span>${s.icon}</span><small>${escapeHtml(s.label)}</small>
         </button>
       `).join('')}

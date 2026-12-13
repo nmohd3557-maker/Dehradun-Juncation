@@ -143,7 +143,7 @@ export function renderTrvGstExpensePage(hub) {
         <div style="flex:1;"><label class="loc-label">15-Digit GSTIN</label><input class="input" id="gstNum" value="${escapeHtml(gst.gstin || '')}" placeholder="05AAACS1234F1Z5" required /></div>
         <div style="flex:1;"><label class="loc-label">Accounts Email</label><input class="input" id="gstEmail" value="${escapeHtml(gst.billingEmail || '')}" placeholder="accounts@company.in" /></div>
       </div>
-      <div style="margin-bottom:8px;"><label class="loc-label">Registered Address</label><input class="input" id="gstAddr" value="${escapeHtml(gst.billingAddress || '')}" placeholder="IT Park, Dehradun, UK" /></div>
+      <div style="margin-bottom:8px;"><label class="loc-label">Registered Address</label><input class="input" id="gstAddr" value="${escapeHtml(gst.billingAddress || '')}" placeholder="IT Park, Dehradun, Uttarakhand" /></div>
       <button type="submit" class="btn btn-primary btn-block">💾 Save GSTIN Profile</button>
     </form>
 

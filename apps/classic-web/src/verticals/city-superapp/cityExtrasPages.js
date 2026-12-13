@@ -771,7 +771,7 @@ export function renderHubAllServicesPage(hub) {
     {
       title: '🏥 Medical & Patient Care',
       items: [
-        ['medical', 'Top 10 Dehradun Hospitals'], ['med_ambulance', '24x7 Ambulance & 108'], ['med_doctors', 'OPD Doctors Directory'],
+        ['medical', 'Hospitals in Dehradun'], ['med_ambulance', '24x7 Ambulance & 108'], ['med_doctors', 'OPD Doctors Directory'],
         ['med_diagnostics', 'Diagnostics & MRI/Labs'], ['med_pharmacy', '24x7 Pharmacy & Oxygen'], ['med_blood', 'Blood Bank Stock'],
         ['med_insurance', 'Ayushman / TPA Desk'], ['med_attendant', 'Attendant Stays'], ['med_beds_cost', 'ICU / Ward Bed Cost'],
         ['med_symptom_guide', 'Symptom & Specialist'], ['med_physio_rehab', 'Home Physio & Rehab'], ['med_ayurveda', 'Ayurveda & Panchakarma'],
@@ -782,7 +782,7 @@ export function renderHubAllServicesPage(hub) {
     {
       title: '🎓 Student & Campus Hub',
       items: [
-        ['student', 'Top 10 Colleges & Universities'], ['stu_pg_finder', 'PG & Hostel Finder'], ['stu_roommate_finder', 'Roommate & Flatmate Finder'],
+        ['student', 'Colleges & Universities'], ['stu_pg_finder', 'PG & Hostel Finder'], ['stu_roommate_finder', 'Roommate & Flatmate Finder'],
         ['stu_campus_bus', 'College Shuttle & Mess'], ['stu_admissions', 'Fees & Cutoffs'], ['stu_libraries', 'Coaching & Silent Libraries'],
         ['tiffin_pass', 'Monthly Tiffin & Pass'], ['stu_bazaar', 'Campus Bazaar Books/Rent'], ['stu_scholarships', 'Scholarships & Edu Loan'],
         ['stu_internships', 'Dehradun IT Internships'], ['stu_fresher_guide', 'Day-1 Fresher Guide']

@@ -635,7 +635,7 @@ export class HubController {
     this.container.innerHTML = `
       <div class="hub-shell">
         <div class="hub-topbar">
-          <div class="hub-loc-tag">📍 Dehradun, UK</div>
+          <div class="hub-loc-tag">📍 Dehradun, Uttarakhand</div>
           <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
             <div class="theme-switch" role="group" aria-label="Hub Day and Night Mode">
               <button class="theme-seg ${document.documentElement.getAttribute('data-theme') === 'light' ? 'active' : ''}" data-hub-theme="light">☀️ Day</button>
@@ -679,7 +679,7 @@ export class HubController {
 
     if (q) {
       const hospitals = (this.app.state.hospitals || [])
-        .filter(h => `${h.name} ${h.area} ${h.specialties.join(' ')}`.toLowerCase().includes(q))
+        .filter(h => `${h.name} ${h.area} ${(h.specialties || []).join(' ')}`.toLowerCase().includes(q))
         .slice(0, 4)
         .map(h => ({ kind: 'hospital', id: h.id, title: h.name, sub: `🏥 ${h.area} • ${h.distanceFromIsbt}` }));
       const colleges = (this.app.state.colleges || [])
@@ -702,32 +702,42 @@ export class HubController {
         .filter(f => `${f.name} ${f.area} ${f.mustTry}`.toLowerCase().includes(q))
         .slice(0, 3)
         .map(f => ({ kind: 'food', id: f.id, title: f.name, sub: `🍛 ${f.area} • ${f.avgCost}` }));
+      const serviceSearchItems = [
+        { id: 'svc_cab_hub', title: 'Local cab booking', sub: 'Book a local ride across Dehradun', keywords: 'cab cabs taxi taxis ride airport pickup drop' },
+        { id: 'svc_carpool_hub', title: 'Car share', sub: 'Find or offer a shared ride', keywords: 'car share carpool shared ride bla bla' },
+        { id: 'svc_bus_hub', title: 'Bus & Vikram', sub: 'Explore bus and local transport services', keywords: 'bus vikram city bus transport' },
+        { id: 'svc_train_hub', title: 'Train travel', sub: 'Explore train routes and travel services', keywords: 'train railway station rail' },
+        { id: 'svc_heli_hub', title: 'Helicopter travel', sub: 'Explore helicopter and pilgrimage travel', keywords: 'helicopter heli chardham char dham' },
+        { id: 'svc_hotel_hub', title: 'Hotels & stays', sub: 'Find hotels and places to stay', keywords: 'hotel hotels stay stays accommodation' },
+        { id: 'rentals', title: 'Scooty & vehicle rentals', sub: 'Browse local two-wheeler rentals', keywords: 'scooty scooter rental rentals bike two wheeler' }
+      ].filter(item => `${item.title} ${item.keywords}`.toLowerCase().includes(q))
+        .map(item => ({ kind: 'screen', ...item }));
 
-      const combined = [...hospitals, ...colleges, ...places, ...props, ...rentals, ...foods];
+      const combined = [...hospitals, ...colleges, ...places, ...props, ...rentals, ...foods, ...serviceSearchItems];
       searchResultsHtml = `
-        <div class="card" style="margin-bottom:10px;">
+        <div class="card home-search-results" style="margin-bottom:10px;">
           <div class="card-title"><span>🔍 Search Results (${combined.length})</span></div>
-          ${combined.length === 0 ? `<div style="font-size:12px; color:var(--text-muted);">Koi match nahi mila. "Max", "UPES", "Mussoorie", "Flat", ya "Cab" try karein.</div>` : combined.map(item => `
-            <div class="ac-item" data-search-pick="${item.kind}|${item.id}" style="padding:8px 4px;">
+          ${combined.length === 0 ? `<div style="font-size:12px; color:var(--text-muted);">${this.t('No matches found. Try a place, cab, hotel, college or rental.', 'कोई परिणाम नहीं मिला। जगह, कैब, होटल, कॉलेज या रेंटल खोजें।')}</div>` : combined.slice(0, 8).map(item => `
+            <button type="button" class="ac-item" data-search-pick="${escapeHtml(item.kind)}|${escapeHtml(item.id)}" style="padding:8px 4px;">
               <div>
                 <strong>${escapeHtml(item.title)}</strong>
                 <small>${escapeHtml(item.sub)}</small>
               </div>
               <span style="color:var(--emerald); font-weight:700; font-size:12px;">Open →</span>
-            </div>
+            </button>
           `).join('')}
         </div>
       `;
     }
 
     return `
-      <div class="section-heading">${this.t('Dehradun mein aapka swagat hai!', 'देहरादून में आपका स्वागत है!')}</div>
-      <div class="section-sub">${this.t('Aap kis kaam se aaye hain? Apna option chunein:', 'आप किस काम से आए हैं? अपना विकल्प चुनें:')}</div>
+      <div class="section-heading">${this.t('Welcome to Dehradun', 'देहरादून में आपका स्वागत है')}</div>
+      <div class="section-sub">${this.t('What brings you to the city? Choose a service to get started.', 'शहर में आपका स्वागत है। शुरू करने के लिए सेवा चुनें।')}</div>
 
       <div class="hub-search-wrap" style="display:flex; align-items:center; gap:6px;">
         <div style="position:relative; flex:1;">
           <span class="hub-search-ico">🔍</span>
-          <input class="input hub-search-input" id="hubHomeSearch" placeholder="${this.t('Hospital, college, jagah, scooty ya cab search karein...', 'हॉस्पिटल, कॉलेज, जगह, स्कूटी या कैब सर्च करें...')}" value="${escapeHtml(this.homeSearch)}" />
+          <input class="input hub-search-input" id="hubHomeSearch" aria-label="${this.t('Search city services', 'शहर की सेवाएँ खोजें')}" placeholder="${this.t('Search hospitals, colleges, places, cabs, buses or rentals...', 'अस्पताल, कॉलेज, जगह, कैब, बस या रेंटल खोजें...')}" value="${escapeHtml(this.homeSearch)}" />
         </div>
         <button class="btn btn-outline btn-sm" id="btnHomeVoiceSearch" title="Voice Search" aria-label="Voice Search">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -740,57 +750,62 @@ export class HubController {
 
       ${searchResultsHtml}
 
-      <div class="mmt-strip" aria-label="Quick Services">
-        <button class="mmt-ico-btn" data-home-svc="carpool"><span>🚘</span><small>Car Share</small></button>
-        <button class="mmt-ico-btn" data-home-svc="cab"><span>🚕</span><small>Cab</small></button>
-        <button class="mmt-ico-btn" data-home-svc="bus"><span>🚌</span><small>Bus</small></button>
-        <button class="mmt-ico-btn" data-home-svc="train"><span>🚆</span><small>Train</small></button>
-        <button class="mmt-ico-btn" data-home-svc="helicopter"><span>🚁</span><small>Heli</small></button>
-        <button class="mmt-ico-btn" data-home-svc="hotel"><span>🏨</span><small>Hotels</small></button>
+      <div class="home-primary-actions">
+        <button class="home-book-cab" id="btnQuickBookCab" type="button">🚕 ${this.t('Book a cab', 'कैब बुक करें')}</button>
+        <span>${this.t('Local rides across Dehradun', 'देहरादून में स्थानीय राइड')}</span>
+      </div>
+
+      <div class="service-shortcut-strip" aria-label="Quick services">
+        <button class="service-shortcut-btn" data-home-svc="carpool"><span>🚘</span><small>Car Share</small></button>
+        <button class="service-shortcut-btn" data-home-svc="cab"><span>🚕</span><small>Cab</small></button>
+        <button class="service-shortcut-btn" data-home-svc="bus"><span>🚌</span><small>Bus</small></button>
+        <button class="service-shortcut-btn" data-home-svc="train"><span>🚆</span><small>Train</small></button>
+        <button class="service-shortcut-btn" data-home-svc="helicopter"><span>🚁</span><small>Heli</small></button>
+        <button class="service-shortcut-btn" data-home-svc="hotel"><span>🏨</span><small>Hotels</small></button>
       </div>
 
       <div class="purpose-grid">
-        <div class="purpose-card medical" data-go-screen="medical">
+        <button type="button" class="purpose-card medical" data-go-screen="medical">
           <div class="purpose-ico">🏥</div>
-          <div class="purpose-title">${this.t('Medical / Ilaj', 'मेडिकल / इलाज')}</div>
-          <div class="purpose-sub">${this.t('Top 10 Hospitals, nearby stay & ambulance', 'टॉप 10 अस्पताल, पास में स्टे और एम्बुलेंस')}</div>
-          <div class="purpose-cta">${this.t('Explore Medical →', 'मेडिकल देखें →')}</div>
-        </div>
+          <div class="purpose-title">${this.t('Medical & Patient Care', 'मेडिकल एवं पेशेंट केयर')}</div>
+          <div class="purpose-sub">${this.t('Find hospitals, nearby stays and ambulance support', 'अस्पताल, नज़दीकी स्टे और एम्बुलेंस सहायता खोजें')}</div>
+          <div class="purpose-cta">${this.t('Explore medical care →', 'मेडिकल सेवाएँ देखें →')}</div>
+        </button>
 
-        <div class="purpose-card student" data-go-screen="student">
+        <button type="button" class="purpose-card student" data-go-screen="student">
           <div class="purpose-ico">🎓</div>
-          <div class="purpose-title">${this.t('Student / Admission', 'स्टूडेंट / एडमिशन')}</div>
-          <div class="purpose-sub">${this.t('Top 10 Colleges, PG/Hostels & campus ride', 'टॉप 10 कॉलेज, पीजी/हॉस्टल और कैंपस राइड')}</div>
-          <div class="purpose-cta">${this.t('Explore Colleges →', 'कॉलेज देखें →')}</div>
-        </div>
+          <div class="purpose-title">${this.t('Study & Admissions', 'पढ़ाई और प्रवेश')}</div>
+          <div class="purpose-sub">${this.t('Explore colleges, hostels and campus rides', 'कॉलेज, हॉस्टल और कैंपस राइड देखें')}</div>
+          <div class="purpose-cta">${this.t('Explore colleges →', 'कॉलेज देखें →')}</div>
+        </button>
 
-        <div class="purpose-card explore" data-go-screen="explore">
+        <button type="button" class="purpose-card explore" data-go-screen="explore">
           <div class="purpose-ico">🏔️</div>
-          <div class="purpose-title">${this.t('Dehradun & Aas-Paas Ghumein', 'देहरादून व आस-पास घूमें')}</div>
-          <div class="purpose-sub">${this.t('Mussoorie, Rishikesh, Haridwar & Char Dham', 'मसूरी, ऋषिकेश, हरिद्वार और चार धाम')}</div>
-          <div class="purpose-cta">${this.t('Start Exploring →', 'घूमना शुरू करें →')}</div>
-        </div>
+          <div class="purpose-title">${this.t('Explore Dehradun & beyond', 'देहरादून और आसपास घूमें')}</div>
+          <div class="purpose-sub">${this.t('Mussoorie, Rishikesh, Haridwar and Char Dham', 'मसूरी, ऋषिकेश, हरिद्वार और चार धाम')}</div>
+          <div class="purpose-cta">${this.t('Explore destinations →', 'जगहें देखें →')}</div>
+        </button>
 
-        <div class="purpose-card travel" data-go-screen="travel">
+        <button type="button" class="purpose-card travel" data-go-screen="travel">
           <div class="purpose-ico">🧳</div>
-          <div class="purpose-title">${this.t('Direct Travel & Stay Booking', 'डायरेक्ट ट्रैवल व स्टे बुकिंग')}</div>
-          <div class="purpose-sub">${this.t('Car Share, Cab, Bus, Train, Helicopter & Hotels', 'कार शेयर, कैब, बस, ट्रेन, हेलीकॉप्टर व होटल')}</div>
-          <div class="purpose-cta">${this.t('Book Now →', 'अभी बुक करें →')}</div>
-        </div>
+          <div class="purpose-title">${this.t('Travel & stays', 'यात्रा और ठहरने की जगह')}</div>
+          <div class="purpose-sub">${this.t('Car share, cab, bus, train, helicopter and hotels', 'कार शेयर, कैब, बस, ट्रेन, हेलीकॉप्टर और होटल')}</div>
+          <div class="purpose-cta">${this.t('Plan your trip →', 'यात्रा की योजना बनाएँ →')}</div>
+        </button>
       </div>
 
-      <div class="purpose-card property property-banner" data-go-screen="property">
+      <button type="button" class="purpose-card property property-banner" data-go-screen="property">
         <div class="purpose-ico">🏢</div>
         <div style="flex:1; min-width:0;">
-          <div class="purpose-title">${this.t('Rent & Sale: Flat, Property, Land & Shop', 'रेंट व खरीद/बिक्री: फ्लैट, प्रॉपर्टी, ज़मीन और दुकान')}</div>
-          <div class="purpose-sub" style="margin:2px 0 0;">${this.t('Dehradun Flats, Villas, MDDA Plots & Shops', 'देहरादून के फ्लैट, कोठी, MDDA प्लॉट व कमर्शियल शॉप')}</div>
+          <div class="purpose-title">${this.t('Property for rent or sale', 'किराए या बिक्री की प्रॉपर्टी')}</div>
+          <div class="purpose-sub" style="margin:2px 0 0;">${this.t('Flats, villas, plots and shops in Dehradun', 'देहरादून में फ्लैट, विला, प्लॉट और दुकानें')}</div>
         </div>
         <span class="purpose-arrow-pill">${this.t('Explore →', 'देखें →')}</span>
-      </div>
+      </button>
 
       <div class="card" style="padding:9px 10px; margin-bottom:10px;">
-        <div class="card-title"><span>✨ ${this.t('Dehradun City Services & Smart Tools', 'देहरादून सिटी सेवाएं व स्मार्ट टूल्स')}</span><div class="inline-row" style="gap:4px;"><button class="btn btn-outline btn-sm" data-go-screen="hub_all_services" style="padding:2px 7px; font-size:10.5px;">📂 All A–Z</button><button class="btn btn-outline btn-sm" data-go-screen="ai_planner" style="padding:2px 7px; font-size:10.5px;">🤖 AI Plan</button></div></div>
-        <div class="city-tools-grid">
+        <div class="card-title"><span>✨ ${this.t('Dehradun city services', 'देहरादून की सिटी सेवाएँ')}</span><div class="inline-row" style="gap:4px;"><button class="btn btn-outline btn-sm" data-go-screen="hub_all_services" style="padding:2px 7px; font-size:10.5px;">📂 All A–Z</button><button class="btn btn-outline btn-sm" data-go-screen="ai_planner" style="padding:2px 7px; font-size:10.5px;">🤖 AI Plan</button></div></div>
+        <details class="home-tools-disclosure"><summary>${this.t('More local services', 'अन्य स्थानीय सेवाएँ')}</summary><div class="city-tools-grid">
           <button class="city-tool-btn" data-go-screen="rentals"><span>🛵</span><small>${this.t('Scooty Rent', 'स्कूटी रेंट')}</small></button>
           <button class="city-tool-btn" data-go-screen="vikram"><span>🛺</span><small>${this.t('Vikram Bus', 'विक्रम / बस')}</small></button>
           <button class="city-tool-btn" data-go-screen="food"><span>🍛</span><small>${this.t('Food & Bazaar', 'फूड व बाज़ार')}</small></button>
@@ -803,21 +818,9 @@ export class HubController {
           <button class="city-tool-btn" data-go-screen="city_govt_directory"><span>🏛️</span><small>${this.t('Govt & RTO', 'सरकारी ऑफिस')}</small></button>
           <button class="city-tool-btn" data-go-screen="city_pet_care"><span>🐾</span><small>${this.t('Pet Care & Vet', 'पेट व डॉक्टर')}</small></button>
           <button class="city-tool-btn" data-go-screen="biz_corporate"><span>🏢</span><small>${this.t('Corporate Pass', 'कॉर्पोरेट पास')}</small></button>
-        </div>
-      </div>
-
-      <div class="card" style="padding:8px 10px; margin-bottom:4px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <div style="font-size:11px; line-height:1.25;">
-            <strong>📍 Dehradun Junction Service Hub</strong>
-            <div style="color:var(--text-muted);">Local Cabs, BlaBla Carpool &amp; Visitor Guide</div>
-          </div>
-          <button class="btn btn-primary btn-sm" id="btnQuickBookCab">🚕 Book Cab</button>
-        </div>
-        <div class="inline-row" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border); gap:6px;">
-          <button class="btn btn-outline btn-sm" data-go-screen="hub_wallet" style="flex:1;">💳 Wallet &amp; Passbook</button>
-          <button class="btn btn-outline btn-sm" data-go-screen="hub_profile_refer" style="flex:1;">🎁 Refer ₹50 (DOON50)</button>
-        </div>
+          <button class="city-tool-btn" data-go-screen="hub_wallet"><span>💳</span><small>${this.t('Wallet', 'वॉलेट')}</small></button>
+          <button class="city-tool-btn" data-go-screen="hub_profile_refer"><span>🎁</span><small>${this.t('Refer & Earn', 'रेफ़र करें')}</small></button>
+        </div></details>
       </div>
     `;
   }
@@ -844,7 +847,7 @@ export class HubController {
 
       ${renderMedicalServicesStrip(this)}
 
-      <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Top 10 Hospitals in Dehradun (${hospitals.length})</div>
+      <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Hospitals in Dehradun (${hospitals.length})</div>
       <div class="tag-cloud" style="margin-top:0; margin-bottom:8px;">
         ${filters.map(f => `<button class="tag-chip ${this.medFilter === f ? 'selected' : ''}" data-med-filter="${f}">${f}</button>`).join('')}
       </div>
@@ -973,7 +976,7 @@ export class HubController {
 
       ${renderStudentServicesStrip(this)}
 
-      <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Top 10 Colleges &amp; Universities (${colleges.length})</div>
+      <div style="font-size:12px; font-weight:800; margin-bottom:4px;">Colleges &amp; universities in Dehradun (${colleges.length})</div>
       <div class="tag-cloud" style="margin-top:0; margin-bottom:8px;">
         ${filters.map(f => `<button class="tag-chip ${this.colFilter === f ? 'selected' : ''}" data-col-filter="${f}">${f}</button>`).join('')}
       </div>
@@ -1195,9 +1198,9 @@ export class HubController {
         ` : ''}
 
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-          <strong style="font-size:12px;">${this.exploreMood === 'all' && !this.exploreSearch ? (this.showAllCityPlaces ? `All Places (${displayPlaces.length})` : 'Top 10 Places to Visit') : `Matching Places (${displayPlaces.length})`}</strong>
+          <strong style="font-size:12px;">${this.exploreMood === 'all' && !this.exploreSearch ? (this.showAllCityPlaces ? `All Places (${displayPlaces.length})` : 'Featured places to visit') : `Matching Places (${displayPlaces.length})`}</strong>
           <div style="display:flex; gap:4px;">
-            ${this.exploreMood === 'all' && !this.exploreSearch ? `<button class="chip-btn" id="btnToggleAllPlaces" style="padding:3px 8px; font-size:10.5px;">${this.showAllCityPlaces ? 'Top 10' : `Show All (${allPlaces.length})`}</button>` : ''}
+            ${this.exploreMood === 'all' && !this.exploreSearch ? `<button class="chip-btn" id="btnToggleAllPlaces" style="padding:3px 8px; font-size:10.5px;">${this.showAllCityPlaces ? 'Show featured' : `Show All (${allPlaces.length})`}</button>` : ''}
             <button class="chip-btn" id="btnExpFullDirectory" style="padding:3px 8px; font-size:10.5px;">Map Guide →</button>
           </div>
         </div>
@@ -2223,6 +2226,12 @@ export class HubController {
     this.container.querySelectorAll('[data-search-pick]').forEach(el => {
       el.addEventListener('click', () => {
         const [kind, id] = el.dataset.searchPick.split('|');
+        if (kind === 'screen') {
+          const serviceKey = { svc_carpool_hub: 'carpool', svc_cab_hub: 'cab', svc_bus_hub: 'bus', svc_train_hub: 'train', svc_heli_hub: 'helicopter', svc_hotel_hub: 'hotel' }[id];
+          if (serviceKey) { this.travelService = serviceKey; this.showTravelOptions = true; }
+          this.navigate(id);
+          return;
+        }
         if (kind === 'hospital') { this.selectedHospitalId = id; this.screen = 'medical_detail'; }
         else if (kind === 'college') { this.selectedCollegeId = id; this.screen = 'student_detail'; }
         else if (kind === 'property') { this.selectedPropertyId = id; this.screen = 'property_detail'; }

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'dehradun-junction-v21';
+const CACHE_NAME = 'dehradun-junction-v22';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/assets/favicon.svg',
   '/styles/main.css?v=36',
+  '/styles/premium.css?v=4',
   '/styles/tokens.css?v=36',
   '/styles/base.css?v=36',
   '/styles/components.css?v=36'

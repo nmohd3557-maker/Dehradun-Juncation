@@ -1,6 +1,6 @@
 # Partner Ops Portal (`apps/partner-ops`)
 
-Reserved MakeMyTrip-style B2B Partner Ops workspace for Dehradun Drivers, Hoteliers, Bus Operators, and Property Owners.
+B2B partner operations workspace for Dehradun drivers, hoteliers, bus operators, and property owners.
 
 Live Partner & Fleet routes are currently served through:
 - `services/mobility-service` (`/api/drivers/*`, `/api/carpools/*`)

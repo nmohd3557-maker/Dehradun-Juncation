@@ -43,7 +43,7 @@ function createSeedData() {
           companyName: 'Shivalik Digital Solutions Pvt Ltd',
           gstin: '05AAACS1234F1Z5',
           billingEmail: 'accounts@dehradunjunction.local',
-          billingAddress: 'IT Park Sahastradhara Road, Dehradun, UK 248001'
+          billingAddress: 'IT Park Sahastradhara Road, Dehradun, Uttarakhand 248001'
         },
         createdAt: new Date(now - 86400000 * 15).toISOString()
       }

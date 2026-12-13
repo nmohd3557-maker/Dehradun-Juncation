@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dehradun-junction-v30';
+const CACHE_NAME = 'dehradun-junction-v31';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

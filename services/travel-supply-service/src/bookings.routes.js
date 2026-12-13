@@ -250,6 +250,7 @@ function registerBookingRoutes(router, { db, broadcast }) {
 
   router.get('/travel/booking-hotels', async ({ query, json }) => {
     const data = await searchBookingDemandHotels({
+      q: query.get('q') || '',
       city: query.get('city') || 'dehradun',
       checkin: query.get('checkin') || '',
       checkout: query.get('checkout') || '',

@@ -128,7 +128,7 @@ import {
   renderSvcHotelComparePage,
   renderSvcFlightHubPage,
   bindQuickServiceEvents
-} from '../travel-supply/quickServicePages.js?v=44';
+} from '../travel-supply/quickServicePages.js?v=45';
 
 const TRAVEL_HERO_IMAGES = {
   bus: '/assets/hub/travel_bus.svg',
@@ -1826,7 +1826,17 @@ export class HubController {
 
     const svcHubScreen = { bus: 'svc_bus_hub', train: 'svc_train_hub', helicopter: 'svc_heli_hub', hotel: 'svc_hotel_hub' }[this.travelService] || 'travel';
     const heroImg = TRAVEL_HERO_IMAGES[this.travelService] || TRAVEL_HERO_IMAGES.bus;
+    const hotelQuickSearchHtml = this.travelService === 'hotel' ? `
+      <form id="frmTravelHotelQuickSearch" class="card" style="border-color:rgba(16,185,129,0.45); margin-bottom:8px;">
+        <div class="card-title"><span>🔍 Live Hotel Search (Connected API)</span><button type="button" class="btn btn-outline btn-sm" data-go-screen="svc_hotel_hub">Full Hotel Hub →</button></div>
+        <div class="inline-row" style="gap:6px;">
+          <input class="input" id="inpTravelHotelQ" value="${escapeHtml(this.bdQuery?.q || '')}" placeholder="Search Dehradun, Mussoorie, Rishikesh, Haridwar or hotel..." style="flex:1;" />
+          <button class="btn btn-emerald btn-sm" type="submit">Search →</button>
+        </div>
+      </form>
+    ` : '';
     return `
+      ${hotelQuickSearchHtml}
       <div class="card">
         <div class="card-title"><span>Available ${this.travelService.toUpperCase()} Options (${optionsList.length})</span><button class="btn btn-outline btn-sm" data-go-screen="${svcHubScreen}">Full ${this.travelService.toUpperCase()} Hub →</button></div>
         ${optionsList.map(opt => `
@@ -2293,6 +2303,9 @@ export class HubController {
       this.travelService = b.dataset.homeSvc;
       this.showTravelOptions = true;
       this.navigate(svcMap[b.dataset.homeSvc] || 'travel');
+      if (b.dataset.homeSvc === 'hotel') {
+        setTimeout(() => { this.container.querySelector('#inpLiveHotelSearch')?.focus(); }, 60);
+      }
     }));
 
     this.container.querySelector('#btnQuickBookCab')?.addEventListener('click', () => this.app.setMode('rider'));
@@ -2528,7 +2541,29 @@ export class HubController {
     });
 
     // Travel Hub & Travel Detail Page
-    this.container.querySelectorAll('[data-svc-type]').forEach(b => b.addEventListener('click', () => { this.travelService = b.dataset.svcType; this.showTravelOptions = true; this.render(); }));
+    this.container.querySelectorAll('[data-svc-type]').forEach(b => b.addEventListener('click', () => {
+      this.travelService = b.dataset.svcType;
+      this.showTravelOptions = true;
+      this.render();
+      if (b.dataset.svcType === 'hotel') {
+        setTimeout(() => { this.container.querySelector('#inpTravelHotelQ')?.focus(); }, 60);
+      }
+    }));
+    this.container.querySelector('#frmTravelHotelQuickSearch')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = this.container.querySelector('#inpTravelHotelQ')?.value?.trim() || 'Dehradun';
+      const checkin = this.travelDate || new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      const checkout = this.bdQuery?.checkout && this.bdQuery.checkout > checkin
+        ? this.bdQuery.checkout
+        : new Date(new Date(checkin).getTime() + 86400000).toISOString().slice(0, 10);
+      try {
+        this.bdQuery = { q, city: 'dehradun', adults: this.travelSeats || 2, rooms: 1, checkin, checkout };
+        const qs = new URLSearchParams({ q, city: 'dehradun', adults: String(this.travelSeats || 2), rooms: '1', checkin, checkout });
+        this.bdHotelRes = await API.searchBookingHotels(qs.toString());
+        this.navigate('svc_hotel_hub');
+        setTimeout(() => { this.container.querySelector('#inpLiveHotelSearch')?.focus(); }, 60);
+      } catch (err) { this.app.toast(err.message, 'error'); }
+    });
     const syncTravelInputs = () => {
       const pk = this.container.querySelector('#trvPickup'); if (!pk) return;
       this.travelPickup = pk.value;

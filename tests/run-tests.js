@@ -756,6 +756,11 @@ async function run() {
     assert.strictEqual(sb.data.city, 'Mussoorie');
     assert(Array.isArray(sb.data.hotels) && sb.data.hotels.length >= 2);
 
+    const qRes = await invokeRouter(router, 'GET', '/api/travel/booking-hotels?q=Rishikesh&adults=2&rooms=1');
+    assert.strictEqual(qRes.status, 200);
+    assert.strictEqual(qRes.data.city, 'Rishikesh');
+    assert(qRes.data.hotels.length >= 1);
+
     const integrations = require('../packages/integrations');
     const prevTok = process.env.BOOKING_DEMAND_TOKEN;
     const prevAff = process.env.BOOKING_AFFILIATE_ID;

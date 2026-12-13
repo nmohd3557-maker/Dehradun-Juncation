@@ -102,7 +102,48 @@ async function fetchAccommodationDetailsMap(ids, cfg, fetchImpl) {
   return result;
 }
 
+const GEOCODE_CACHE = new Map();
+
+function inferCityFromQuery(qRaw, fallbackCity = 'dehradun') {
+  const q = String(qRaw || '').trim().toLowerCase();
+  if (!q) return CITY_COORDINATES[fallbackCity] ? fallbackCity : 'dehradun';
+  if (q.includes('mussoorie') || q.includes('landour') || q.includes('kempty')) return 'mussoorie';
+  if (q.includes('rishikesh') || q.includes('tapovan') || q.includes('laxman jhula')) return 'rishikesh';
+  if (q.includes('haridwar') || q.includes('har ki pauri')) return 'haridwar';
+  if (q.includes('amsterdam')) return 'amsterdam_sandbox';
+  if (q.includes('dehradun') || q.includes('rajpur') || q.includes('isbt') || q.includes('malsi') || q.includes('upes') || q.includes('bidholi')) return 'dehradun';
+  return CITY_COORDINATES[fallbackCity] ? fallbackCity : 'dehradun';
+}
+
+async function geocodeCustomCity(qRaw, fetchImpl) {
+  const q = String(qRaw || '').trim();
+  if (!q || typeof fetchImpl !== 'function') return null;
+  const key = q.toLowerCase();
+  if (GEOCODE_CACHE.has(key)) return GEOCODE_CACHE.get(key);
+  try {
+    const res = await fetchImpl(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, {
+      headers: { 'User-Agent': 'DehradunJunction/2.0' }
+    });
+    if (!res.ok) return null;
+    const arr = await res.json();
+    const first = Array.isArray(arr) ? arr[0] : null;
+    if (first && Number.isFinite(Number(first.lat)) && Number.isFinite(Number(first.lon))) {
+      const geo = {
+        label: String(first.display_name || q).split(',')[0].trim(),
+        latitude: Number(first.lat),
+        longitude: Number(first.lon),
+        radius: 15,
+        slug: 'dehradun'
+      };
+      GEOCODE_CACHE.set(key, geo);
+      return geo;
+    }
+  } catch {}
+  return null;
+}
+
 async function searchBookingDemandHotels({
+  q = '',
   city = 'dehradun',
   checkin = '',
   checkout = '',
@@ -113,17 +154,22 @@ async function searchBookingDemandHotels({
   fetchImpl = global.fetch
 } = {}) {
   const cfg = getBookingDemandConfig();
-  const cityKey = CITY_COORDINATES[String(city || 'dehradun').trim().toLowerCase()]
-    ? String(city).trim().toLowerCase()
-    : 'dehradun';
-  const loc = CITY_COORDINATES[cityKey];
+  const qStr = String(q || '').trim();
+  const cityKey = inferCityFromQuery(qStr, String(city || 'dehradun').trim().toLowerCase());
+  let loc = CITY_COORDINATES[cityKey] || CITY_COORDINATES.dehradun;
+  const isKnownPreset = !qStr || ['mussoorie', 'rishikesh', 'haridwar', 'amsterdam', 'dehradun', 'landour', 'tapovan', 'rajpur', 'isbt', 'malsi', 'upes', 'bidholi'].some(k => qStr.toLowerCase().includes(k));
+  if (cfg.isEnabled && qStr && !isKnownPreset) {
+    const customGeo = await geocodeCustomCity(qStr, fetchImpl);
+    if (customGeo) loc = customGeo;
+  }
+
   const defs = defaultStayDates();
   const inStr = /^\d{4}-\d{2}-\d{2}$/.test(String(checkin || '')) ? checkin : defs.checkin;
   const outStr = /^\d{4}-\d{2}-\d{2}$/.test(String(checkout || '')) && checkout > inStr ? checkout : defs.checkout;
   const numAdults = Math.max(1, Math.min(8, Math.round(Number(adults) || 2)));
   const numRooms = Math.max(1, Math.min(4, Math.round(Number(rooms) || 1)));
 
-  const cacheKey = `${cfg.provider}:${cityKey}:${inStr}:${outStr}:${numAdults}:${numRooms}:${currency}`;
+  const cacheKey = `${cfg.provider}:${loc.label}:${qStr.toLowerCase()}:${inStr}:${outStr}:${numAdults}:${numRooms}:${currency}`;
   const cached = SEARCH_CACHE.get(cacheKey);
   if (cached && Date.now() - cached.ts < SEARCH_TTL_MS) {
     return { ...cached.payload, cached: true };
@@ -131,19 +177,25 @@ async function searchBookingDemandHotels({
 
   if (!cfg.isEnabled || typeof fetchImpl !== 'function') {
     const baseList = SANDBOX_HOTELS[cityKey] || SANDBOX_HOTELS.dehradun;
-    const hotels = baseList.map(h => ({
+    const ql = qStr.toLowerCase();
+    const filtered = ql
+      ? baseList.filter(h => `${h.name} ${h.address}`.toLowerCase().includes(ql))
+      : baseList;
+    const chosen = filtered.length ? filtered : baseList;
+    const hotels = chosen.map(h => ({
       id: h.id,
       name: h.name,
       address: h.address,
       reviewScore: h.reviewScore,
       price: h.price * numRooms,
       currency: 'INR',
-      url: `https://www.booking.com/city/in/${loc.slug}.html?checkin=${inStr}&checkout=${outStr}&group_adults=${numAdults}&no_rooms=${numRooms}`,
+      url: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(qStr || loc.label)}&checkin=${inStr}&checkout=${outStr}&group_adults=${numAdults}&no_rooms=${numRooms}`,
       deepLinkUrl: null
     }));
     return {
       provider: 'local_sandbox',
       apiVersion: '3.3',
+      query: qStr || loc.label,
       city: loc.label,
       checkin: inStr,
       checkout: outStr,
@@ -205,6 +257,7 @@ async function searchBookingDemandHotels({
       provider: cfg.provider,
       apiVersion: '3.3',
       requestId: json.request_id || null,
+      query: qStr || loc.label,
       city: loc.label,
       checkin: inStr,
       checkout: outStr,

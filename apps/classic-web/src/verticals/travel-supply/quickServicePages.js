@@ -260,38 +260,36 @@ export function renderSvcHotelHubPage(hub) {
   const hotels = hub.app.state.travelCatalog?.hotel || [];
   const belt = hub.svcHotelFilter || 'All';
   const filters = ['All', 'Budget Family', 'Hospital Stay', 'Student Stay', 'Hill Boutique'];
-  const filtered = hotels.filter(h => belt === 'All' || h.type === belt);
+  const qStr = String(hub.bdQuery?.q || '').trim();
+  const qLower = qStr.toLowerCase();
+  const filtered = hotels.filter(h => {
+    if (belt !== 'All' && h.type !== belt) return false;
+    if (qLower && !`${h.operator} ${h.route} ${h.type}`.toLowerCase().includes(qLower)) return false;
+    return true;
+  });
 
   return `
-    ${quickSvcTopBar(hub, '🏨 Dehradun Hotels, Patient Stays & Cottages', 'देहरादून होटल, हॉस्पिटल स्टे व कॉटेज', 'Verified rooms near Railway Station, Max Hospital, UPES Bidholi & Rajpur/Mussoorie Rd.')}
-    <div class="card">
-      <div class="card-title"><span>🏷️ Stay Purpose Filter</span><div class="inline-row" style="gap:4px;"><button class="btn btn-outline btn-sm" data-go-screen="svc_hotel_compare">⚖️ Compare</button><button class="btn btn-outline btn-sm" data-go-screen="trv_hourly_stays">🕒 Hourly</button></div></div>
-      <div class="tag-cloud" style="margin:0;">
-        ${filters.map(f => `<button class="tag-chip ${belt === f ? 'selected' : ''}" data-svc-hotel-type="${escapeHtml(f)}">${escapeHtml(f)}</button>`).join('')}
-      </div>
-    </div>
+    ${quickSvcTopBar(hub, '🏨 Live Hotel Search & Stays', 'लाइव होटल सर्च और बुकिंग', 'Search hotels via connected Booking.com Demand API v3.3 or book verified Dehradun stays.')}
 
-    ${filtered.map(ht => `
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-          <div>
-            <span class="cp-pref highlight" style="display:inline-block; margin-bottom:4px;">${escapeHtml(ht.type)}</span>
-            <div style="font-weight:800; font-size:13.5px;">🏨 ${escapeHtml(ht.operator)}</div>
-            <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">📍 ${escapeHtml(ht.route)}</div>
-            <div style="font-size:11px; color:var(--sky); margin-top:2px;">🕒 ${escapeHtml(ht.dep)} • ${escapeHtml(ht.dur)} • Pay at Hotel Available</div>
-          </div>
-          <strong style="color:var(--emerald); font-size:16px;">₹${ht.price}</strong>
-        </div>
-        <button class="btn btn-primary btn-sm btn-block" data-open-travel-opt="hotel|${escapeHtml(ht.id)}" style="margin-top:8px;">Select Room &amp; Book →</button>
-      </div>
-    `).join('')}
-
-    <div class="card" style="border-color:rgba(16,185,129,0.45);">
-      <div class="card-title"><span>🏨 Booking.com Demand API v3.3 Live Search</span><span class="status-pill ${hub.bdHotelRes?.provider?.startsWith('booking_demand') ? 'completed' : 'searching'}">${hub.bdHotelRes ? (hub.bdHotelRes.provider?.startsWith('booking_demand') ? 'v3.3 Live' : 'Sandbox Preview') : 'v3.3 Ready'}</span></div>
+    <div class="card" style="border-color:rgba(16,185,129,0.55); box-shadow:0 4px 18px rgba(16,185,129,0.08);">
+      <div class="card-title"><span>🔍 Live Hotel Search (Booking.com v3.3 API)</span><span class="status-pill ${hub.bdHotelRes?.provider?.startsWith('booking_demand') ? 'completed' : 'searching'}">${hub.bdHotelRes ? (hub.bdHotelRes.provider?.startsWith('booking_demand') ? 'v3.3 Live' : 'Sandbox API') : 'Connected'}</span></div>
       <form id="frmBookingDemand" style="display:flex; flex-direction:column; gap:7px;">
+        <div class="hub-search-wrap" style="margin-bottom:2px;">
+          <span class="hub-search-ico">🔍</span>
+          <input class="input hub-search-input" id="inpLiveHotelSearch" value="${escapeHtml(qStr)}" placeholder="City, area ya hotel search karein (e.g. Dehradun, Mussoorie, Rishikesh, Rajpur Rd)..." autocomplete="off" />
+        </div>
+        <div class="quick-chips" style="margin:0;">
+          ${[
+            ['dehradun', 'Dehradun', '📍 Dehradun'],
+            ['mussoorie', 'Mussoorie', '🏔️ Mussoorie'],
+            ['rishikesh', 'Rishikesh', '🌊 Rishikesh'],
+            ['haridwar', 'Haridwar', '🪔 Haridwar'],
+            ['amsterdam_sandbox', 'Amsterdam', '🧪 Sandbox Test']
+          ].map(([cityVal, qVal, lbl]) => `<button type="button" class="chip-btn ${(hub.bdQuery?.city === cityVal) ? 'selected' : ''}" data-bd-preset="${cityVal}|${qVal}">${lbl}</button>`).join('')}
+        </div>
         <div class="inline-row">
           <div style="flex:1;">
-            <label class="loc-label">City</label>
+            <label class="loc-label">Region</label>
             <select class="input" id="bdCity">
               ${[['dehradun', 'Dehradun'], ['mussoorie', 'Mussoorie'], ['rishikesh', 'Rishikesh'], ['haridwar', 'Haridwar'], ['amsterdam_sandbox', 'Amsterdam (Sandbox Test)']].map(([v, l]) => `<option value="${v}" ${(hub.bdQuery?.city || 'dehradun') === v ? 'selected' : ''}>${l}</option>`).join('')}
             </select>
@@ -309,12 +307,12 @@ export function renderSvcHotelHubPage(hub) {
           <div style="flex:1;"><label class="loc-label">Check-in</label><input class="input" id="bdIn" type="date" value="${escapeHtml(hub.bdQuery?.checkin || new Date(Date.now() + 86400000).toISOString().slice(0, 10))}" required /></div>
           <div style="flex:1;"><label class="loc-label">Check-out</label><input class="input" id="bdOut" type="date" value="${escapeHtml(hub.bdQuery?.checkout || new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10))}" required /></div>
         </div>
-        <button class="btn btn-primary btn-block" type="submit">🔍 Search Live Stays (Booking.com v3.3) →</button>
+        <button class="btn btn-primary btn-block" type="submit">🔍 Search Live Hotels (Connected API) →</button>
       </form>
       ${hub.bdHotelRes ? `
         <div style="margin-top:9px; border-top:1px solid var(--border); padding-top:8px;">
           ${hub.bdHotelRes.error ? `<div style="padding:7px 9px; border-radius:8px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); color:#fda4af; font-size:11.5px; margin-bottom:6px;">⚠️ <strong>Booking.com API Error:</strong> ${escapeHtml(hub.bdHotelRes.error)}</div>` : ''}
-          <div style="font-size:11px; color:var(--text-muted); margin-bottom:5px;">Showing ${hub.bdHotelRes.hotels?.length || 0} stays in <strong>${escapeHtml(hub.bdHotelRes.city)}</strong> (${escapeHtml(hub.bdHotelRes.checkin)} → ${escapeHtml(hub.bdHotelRes.checkout)}) • Provider: <strong>${escapeHtml(hub.bdHotelRes.provider)}</strong></div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:5px;">Showing ${hub.bdHotelRes.hotels?.length || 0} live stays for <strong>${escapeHtml(hub.bdHotelRes.query || hub.bdHotelRes.city)}</strong> (${escapeHtml(hub.bdHotelRes.checkin)} → ${escapeHtml(hub.bdHotelRes.checkout)}) • Provider: <strong>${escapeHtml(hub.bdHotelRes.provider)}</strong></div>
           ${(hub.bdHotelRes.hotels || []).length === 0 ? `<div style="font-size:12px; color:var(--text-muted);">No availability found for selected dates.</div>` : hub.bdHotelRes.hotels.map(bh => `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px dashed var(--border); font-size:12px;">
               <div>
@@ -330,6 +328,28 @@ export function renderSvcHotelHubPage(hub) {
         </div>
       ` : ''}
     </div>
+
+    <div class="card">
+      <div class="card-title"><span>🏨 Verified Local Dehradun &amp; Partner Stays (${filtered.length})</span><div class="inline-row" style="gap:4px;"><button class="btn btn-outline btn-sm" data-go-screen="svc_hotel_compare">⚖️ Compare</button><button class="btn btn-outline btn-sm" data-go-screen="trv_hourly_stays">🕒 Hourly</button></div></div>
+      <div class="tag-cloud" style="margin:0;">
+        ${filters.map(f => `<button class="tag-chip ${belt === f ? 'selected' : ''}" data-svc-hotel-type="${escapeHtml(f)}">${escapeHtml(f)}</button>`).join('')}
+      </div>
+    </div>
+
+    ${filtered.length === 0 ? `<div class="card" style="font-size:12px; color:var(--text-muted);">No local partner stay matched "${escapeHtml(qStr)}" — check Booking.com live results above or tap "All".</div>` : filtered.map(ht => `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <span class="cp-pref highlight" style="display:inline-block; margin-bottom:4px;">${escapeHtml(ht.type)}</span>
+            <div style="font-weight:800; font-size:13.5px;">🏨 ${escapeHtml(ht.operator)}</div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">📍 ${escapeHtml(ht.route)}</div>
+            <div style="font-size:11px; color:var(--sky); margin-top:2px;">🕒 ${escapeHtml(ht.dep)} • ${escapeHtml(ht.dur)} • Pay at Hotel Available</div>
+          </div>
+          <strong style="color:var(--emerald); font-size:16px;">₹${ht.price}</strong>
+        </div>
+        <button class="btn btn-primary btn-sm btn-block" data-open-travel-opt="hotel|${escapeHtml(ht.id)}" style="margin-top:8px;">Select Room &amp; Book →</button>
+      </div>
+    `).join('')}
 
     <div class="card" style="border-color:rgba(56,189,248,0.4);">
       <div class="card-title"><span>🌍 Live Hotel Deals (Travelpayouts)</span><button class="btn btn-outline btn-sm" data-load-tp-deals="1">🔄 Refresh</button></div>
@@ -482,20 +502,36 @@ export function bindQuickServiceEvents(hub) {
     });
   });
 
+  const runBookingHotelSearch = async ({ q, city, adults, rooms, checkin, checkout }) => {
+    try {
+      hub.bdQuery = { q, city, adults, rooms, checkin, checkout };
+      const qs = new URLSearchParams({ q: q || '', city, adults: String(adults), rooms: String(rooms), checkin, checkout });
+      hub.bdHotelRes = await API.searchBookingHotels(qs.toString());
+      hub.render();
+      hub.app.toast(`🏨 Found ${hub.bdHotelRes.hotels?.length || 0} stays for "${hub.bdHotelRes.query || hub.bdHotelRes.city}"!`);
+    } catch (err) { hub.app.toast(err.message, 'error'); }
+  };
+
+  hub.container.querySelectorAll('[data-bd-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [city, qVal] = btn.dataset.bdPreset.split('|');
+      const adults = Number(hub.container.querySelector('#bdAdults')?.value || 2);
+      const rooms = Number(hub.container.querySelector('#bdRooms')?.value || 1);
+      const checkin = hub.container.querySelector('#bdIn')?.value || new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      const checkout = hub.container.querySelector('#bdOut')?.value || new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10);
+      runBookingHotelSearch({ q: qVal, city, adults, rooms, checkin, checkout });
+    });
+  });
+
   hub.container.querySelector('#frmBookingDemand')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const q = hub.container.querySelector('#inpLiveHotelSearch')?.value?.trim() || '';
     const city = hub.container.querySelector('#bdCity')?.value || 'dehradun';
     const adults = Number(hub.container.querySelector('#bdAdults')?.value || 2);
     const rooms = Number(hub.container.querySelector('#bdRooms')?.value || 1);
     const checkin = hub.container.querySelector('#bdIn')?.value || '';
     const checkout = hub.container.querySelector('#bdOut')?.value || '';
-    try {
-      hub.bdQuery = { city, adults, rooms, checkin, checkout };
-      const qs = new URLSearchParams({ city, adults: String(adults), rooms: String(rooms), checkin, checkout });
-      hub.bdHotelRes = await API.searchBookingHotels(qs.toString());
-      hub.render();
-      hub.app.toast(`🏨 Found ${hub.bdHotelRes.hotels?.length || 0} stays in ${hub.bdHotelRes.city}!`);
-    } catch (err) { hub.app.toast(err.message, 'error'); }
+    await runBookingHotelSearch({ q, city, adults, rooms, checkin, checkout });
   });
 }
 

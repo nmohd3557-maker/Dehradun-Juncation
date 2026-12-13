@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: dehradun-junction
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: APP_SECRET
+        generateValue: true
+      - key: ADMIN_PASSCODE
+        generateValue: true

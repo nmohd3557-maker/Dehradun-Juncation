@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env
+data/*.tmp
+data/*.bak
+data/*.json
+data/*.sqlite*
+*.log
+.DS_Store

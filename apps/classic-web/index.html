@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dehradun Junction — Local Taxi, BlaBla Carpool &amp; City Hub</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
+  <link rel="stylesheet" href="/styles/main.css?v=36" />
+  <link rel="stylesheet" href="/styles/premium.css?v=3" />
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand" id="brandHome" title="Dehradun Junction — Dehradun, Uttarakhand">
+        <span class="brand-logo">⚡</span>
+        <div>
+          <div class="brand-name">Dehradun <span>Junction</span></div>
+          <div class="brand-sub">DEHRADUN, UTTARAKHAND</div>
+        </div>
+      </div>
+
+      <nav class="mode-switcher" role="tablist" aria-label="App Mode">
+        <button class="mode-btn active" data-mode="home" role="tab">
+          <span class="mode-ico">🏠</span> Home
+        </button>
+        <button class="mode-btn" data-mode="rider" role="tab">
+          <span class="mode-ico">🚕</span> Cab
+        </button>
+        <button class="mode-btn" data-mode="explore" role="tab">
+          <span class="mode-ico">🏔️</span> Explore
+        </button>
+        <button class="mode-btn" data-mode="carpool" role="tab">
+          <span class="mode-ico">🚘</span> Car Share
+          <span class="badge-dot hidden" id="carpoolBadge">0</span>
+        </button>
+        <button class="mode-btn" data-mode="driver" role="tab">
+          <span class="mode-ico">🧭</span> Driver
+          <span class="badge-dot hidden" id="driverReqBadge">0</span>
+        </button>
+        <button class="mode-btn" data-mode="admin" role="tab">
+          <span class="mode-ico">📊</span> Admin
+          <span class="badge-dot danger hidden" id="adminSosBadge">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <div class="live-pill" id="connectionPill" title="Real-time local sync status">
+        <span class="pulse-dot"></span>
+        <span>LIVE</span>
+      </div>
+
+      <button class="pill-btn hidden" id="btnInstallPwa" title="Install Dehradun Junction App">📲 <span class="hide-sm">App</span></button>
+
+      <button class="pill-btn wallet-pill" id="btnOpenWallet" title="Open Dehradun Junction Wallet">
+        <span>💳</span>
+        <span id="topWalletBalance">₹0</span>
+      </button>
+
+      <button class="pill-btn" id="btnOpenHistory" title="Ride History & Receipts">
+        <span>🧾</span>
+        <span class="hide-sm">Rides</span>
+      </button>
+
+      <button class="icon-btn" id="btnOpenDriverTab" title="Open Driver App in New Tab">↗️</button>
+      <button class="icon-btn" id="btnSoundToggle" title="Toggle Notification Sounds">🔊</button>
+      <div class="theme-switch" role="group" aria-label="Day and Night Theme">
+        <button class="theme-seg" id="btnThemeDay" data-theme-choice="light" title="Day Mode">☀️ <span class="hide-sm">Day</span></button>
+        <button class="theme-seg active" id="btnThemeNight" data-theme-choice="dark" title="Night Mode">🌙 <span class="hide-sm">Night</span></button>
+      </div>
+
+      <button class="user-chip" id="btnOpenAuth" title="Account & Profile">
+        <span class="avatar" id="topUserAvatar">RS</span>
+        <span class="hide-md" id="topUserName">Rahul</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace" id="workspace">
+    <aside class="side-panel home-full" id="sidePanel">
+      <div class="hub-bg-stage" id="hubBgStage" aria-hidden="true"></div>
+      <section class="panel-view active" id="hubView"></section>
+      <section class="panel-view" id="riderView"></section>
+      <section class="panel-view" id="exploreView"></section>
+      <section class="panel-view" id="carpoolView"></section>
+      <section class="panel-view" id="driverView"></section>
+    </aside>
+
+    <!-- Interactive Local City Map Stage -->
+    <section class="map-stage hidden" id="mapStage">
+      <canvas id="cityMapCanvas"></canvas>
+      <div class="map-banner hidden" id="mapBanner"></div>
+      <div class="map-top-chips">
+        <div class="map-chip" id="mapFleetChip">🚗 0 Cabs Nearby</div>
+        <div class="map-chip surge hidden" id="mapSurgeChip">⚡ 1.0x Surge</div>
+      </div>
+      <div class="map-controls">
+        <button class="map-ctrl-btn" id="mapZoomIn" title="Zoom In">+</button>
+        <button class="map-ctrl-btn" id="mapZoomOut" title="Zoom Out">−</button>
+        <button class="map-ctrl-btn" id="mapRecenter" title="Recenter Map">⌖</button>
+        <button class="map-ctrl-btn" id="mapToggleLabels" title="Toggle Landmark Labels">🏷️</button>
+        <button class="map-ctrl-btn" id="mapToggleStreet" title="Toggle Street &amp; Highway Grid">🛣️</button>
+        <button class="map-ctrl-btn" id="mapToggleOsm" title="Toggle Live OpenStreetMap Tiles">🌍</button>
+      </div>
+      <div class="map-legend">
+        <span><i class="dot green"></i> Pickup</span>
+        <span><i class="dot coral"></i> Drop</span>
+        <span><i class="dot lime"></i> Online Cab</span>
+        <span><i class="dot amber"></i> Surge Zone</span>
+      </div>
+    </section>
+
+    <section class="admin-view hidden" id="adminView"></section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal-card" id="modalCard" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="icon-btn" id="modalClose" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script type="module" src="/src/app.js?v=39"></script>
+</body>
+</html>
+
+

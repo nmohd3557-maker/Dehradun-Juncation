@@ -1,0 +1,9 @@
+node_modules/
+apps/web/.next/
+apps/mobile/node_modules/
+data/*.tmp
+data/*.bak
+data/*.json
+data/*.sqlite*
+*.log
+.git/

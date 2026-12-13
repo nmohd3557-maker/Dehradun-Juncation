@@ -1,0 +1,16 @@
+{
+  "name": "Dehradun Junction — Local Mobility & City Hub",
+  "short_name": "Doon Junction",
+  "description": "Dehradun Cabs, BlaBla Carpool, Scooty Rent, Vikram Routes, Hospitals, Colleges, Property & Uttarakhand Travel",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d14",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="65%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#fef08a"/></linearGradient>
+    <linearGradient id="ganga" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669"/><stop offset="100%" stop-color="#0d9488"/></linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <circle cx="400" cy="145" r="46" fill="#fef08a"/>
+  <path d="M0 240 L180 120 L360 235 L580 110 L800 225 L800 320 L0 320 Z" fill="#14532d"/>
+  <rect x="0" y="305" width="800" height="145" fill="url(#ganga)"/>
+  <path d="M120 265 L120 145 M680 265 L680 145" stroke="#f8fafc" stroke-width="10"/>
+  <polygon points="105,145 120,105 135,145" fill="#f59e0b"/>
+  <polygon points="665,145 680,105 695,145" fill="#f59e0b"/>
+  <path d="M120 155 Q400 275 680 155" stroke="#e2e8f0" stroke-width="4" fill="none"/>
+  <line x1="120" y1="250" x2="680" y2="250" stroke="#f8fafc" stroke-width="7"/>
+  <rect x="25" y="190" width="80" height="115" fill="#fef3c7"/>
+  <polygon points="20,190 65,135 110,190" fill="#ea580c"/>
+</svg>

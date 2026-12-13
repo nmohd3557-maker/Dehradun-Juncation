@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#311042"/><stop offset="55%" stop-color="#9a3412"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <rect x="65" y="185" width="90" height="115" fill="#fef3c7"/>
+  <polygon points="60,185 110,105 160,185" fill="#f59e0b"/>
+  <rect x="220" y="210" width="110" height="90" fill="#fde68a"/>
+  <polygon points="215,210 275,140 335,210" fill="#ea580c"/>
+  <rect x="590" y="195" width="100" height="105" fill="#fef3c7"/>
+  <polygon points="585,195 640,120 695,195" fill="#d97706"/>
+  <rect x="0" y="295" width="800" height="155" fill="url(#water)"/>
+  <g fill="#facc15">
+    <ellipse cx="220" cy="360" rx="18" ry="6"/><circle cx="220" cy="348" r="8" fill="#fef08a"/>
+    <ellipse cx="400" cy="385" rx="22" ry="7"/><circle cx="400" cy="370" r="10" fill="#fef08a"/>
+    <ellipse cx="565" cy="355" rx="18" ry="6"/><circle cx="565" cy="343" r="8" fill="#fef08a"/>
+    <ellipse cx="320" cy="335" rx="14" ry="5"/><circle cx="320" cy="325" r="6" fill="#fef08a"/>
+  </g>
+  <g stroke="#fbbf24" stroke-width="3" opacity="0.55">
+    <line x1="210" y1="405" x2="230" y2="405"/><line x1="385" y1="425" x2="415" y2="425"/><line x1="555" y1="400" x2="575" y2="400"/>
+  </g>
+</svg>

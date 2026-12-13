@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0c4a6e"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <path d="M0 240 L180 120 L340 220 L530 100 L720 215 L800 175 L800 450 L0 450 Z" fill="#1e3a2f"/>
+  <path d="M0 300 Q260 240 500 295 T800 275 L800 450 L0 450 Z" fill="#14532d"/>
+  <rect x="330" y="220" width="140" height="135" fill="#f8fafc" rx="4"/>
+  <polygon points="340,220 400,115 460,220" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/>
+  <rect x="396" y="88" width="8" height="28" fill="#f59e0b"/>
+  <circle cx="400" cy="84" r="6" fill="#facc15"/>
+  <path d="M380 355 L380 285 A20 20 0 0 1 420 285 L420 355 Z" fill="#9a3412"/>
+  <ellipse cx="400" cy="240" rx="22" ry="8" fill="#ea580c"/>
+  <g fill="#064e3b">
+    <polygon points="100,340 140,180 180,340"/>
+    <polygon points="210,350 245,205 280,350"/>
+    <polygon points="550,350 585,195 620,350"/>
+    <polygon points="650,340 695,175 740,340"/>
+  </g>
+</svg>

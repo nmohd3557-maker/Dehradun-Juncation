@@ -1,0 +1,48 @@
+:root {
+  --font-sans: 'Inter', 'Noto Sans Devanagari', 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --bg: #090d14;
+  --surface: #101620;
+  --surface-2: #161d29;
+  --surface-3: #1d2635;
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #f8fafc;
+  --text-muted: #9aa6b8;
+  --text-dim: #64748b;
+  --accent: #f8fafc;
+  --accent-text: #090d14;
+  --accent-soft: rgba(248, 250, 252, 0.10);
+  --emerald: #10b981;
+  --emerald-soft: rgba(16, 185, 129, 0.14);
+  --coral: #ef4444;
+  --coral-soft: rgba(239, 68, 68, 0.14);
+  --amber: #e5b869;
+  --amber-soft: rgba(229, 184, 105, 0.14);
+  --sky: #38bdf8;
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --radius: 12px;
+  --radius-sm: 9px;
+  --topbar-h: 52px;
+}
+
+[data-theme="light"] {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #eff3f8;
+  --border: rgba(15, 23, 42, 0.085);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #94a3b8;
+  --accent: #0f172a;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(15, 23, 42, 0.07);
+  --emerald: #059669;
+  --emerald-soft: rgba(5, 150, 105, 0.11);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+  --sky: #0284c7;
+  --shadow: 0 10px 32px rgba(15, 23, 42, 0.07);
+}

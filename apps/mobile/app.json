@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Dehradun Junction",
+    "slug": "dehradun-junction",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "scheme": "dehradunjunction",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.dehradunjunction.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Used for Dehradun cab pickup, live trip tracking, and nearby hospitals/colleges."
+      }
+    },
+    "android": {
+      "package": "com.dehradunjunction.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CALL_PHONE"
+      ]
+    }
+  }
+}

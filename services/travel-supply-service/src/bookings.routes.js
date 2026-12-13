@@ -1,0 +1,125 @@
+const { uid } = require('../../../packages/db/src/db');
+const { BadRequestError, NotFoundError } = require('../../api-gateway/src/core/appError');
+const { generateOtp } = require('../../auth-wallet-service/src/auth.service');
+const { TRAVEL_CATALOG, HOSPITALS, COLLEGES } = require('./superAppCatalog');
+const { sendBookingConfirmation } = require('../../../packages/integrations');
+const { requireSelfOrAdmin } = require('../../api-gateway/src/middleware/authMiddleware');
+
+function resolveCatalogBookingOption(serviceType, optionId) {
+  if (!optionId) return null;
+  const catalogList = TRAVEL_CATALOG[serviceType] || [];
+  const item = catalogList.find(x => x.id === optionId);
+  if (item) {
+    return {
+      title: item.operator,
+      routeSummary: `${item.route} (${item.dep} • ${item.type})`,
+      unitPrice: item.price
+    };
+  }
+  if (serviceType === 'hotel') {
+    for (const h of HOSPITALS) {
+      const stay = (h.nearbyStays || []).find(s => s.id === optionId);
+      if (stay) return { title: stay.name, routeSummary: `Patient / Attendant Stay near ${h.name}`, unitPrice: stay.price };
+    }
+    for (const c of COLLEGES) {
+      const pg = (c.nearbyPGs || []).find(p => p.id === optionId);
+      if (pg) return { title: pg.name, routeSummary: `PG / Hostel near ${c.name}`, unitPrice: pg.price };
+    }
+  }
+  return null;
+}
+
+function registerBookingRoutes(router, { db, broadcast }) {
+  router.post('/travel/bookings', (ctx) => {
+    const { body, json } = ctx;
+    const targetUserId = body.userId || ctx.user?.userId;
+    const user = db.data.users.find(u => u.id === targetUserId);
+    if (!user) throw new NotFoundError('User account not found.');
+    requireSelfOrAdmin(ctx, user.id);
+
+    const serviceType = String(body.serviceType || '').trim();
+    if (!['bus', 'train', 'helicopter', 'hotel'].includes(serviceType)) {
+      throw new BadRequestError('Invalid booking service type.');
+    }
+
+    const catalogItem = resolveCatalogBookingOption(serviceType, String(body.optionId || '').trim());
+    if (!catalogItem) {
+      throw new BadRequestError('Valid catalog optionId is required for booking.');
+    }
+
+    const quantity = Math.max(1, Math.min(8, Number(body.quantity) || 1));
+    const unitPrice = catalogItem.unitPrice;
+    const subtotal = quantity * unitPrice;
+
+    let appliedPromo = null;
+    let discount = 0;
+    const rawCode = String(body.promoCode || '').trim().toUpperCase();
+    if (rawCode) {
+      const promo = (db.data.promos || []).find(p => p.code === rawCode && p.active);
+      if (!promo) throw new BadRequestError(`Promo code "${rawCode}" is invalid or inactive.`);
+      if (subtotal < (promo.minFare || 0)) {
+        throw new BadRequestError(`Minimum order ₹${promo.minFare} required for promo ${promo.code}.`);
+      }
+      discount = promo.type === 'percent'
+        ? Math.min(promo.maxDiscount || 200, Math.round((subtotal * promo.value) / 100))
+        : Math.min(subtotal, promo.value);
+      appliedPromo = promo.code;
+    }
+
+    const taxable = Math.max(0, subtotal - discount);
+    const taxes = Math.round(taxable * 0.05);
+    const totalAmount = Math.max(1, taxable + taxes);
+    const paymentMethod = ['upi', 'card', 'pay_at_hotel', 'wallet'].includes(body.paymentMethod) ? body.paymentMethod : 'upi';
+
+    if (paymentMethod === 'wallet' && user.walletBalance < totalAmount) {
+      throw new BadRequestError(`Insufficient wallet balance (₹${user.walletBalance}). Need ₹${totalAmount} or choose UPI / Card / Pay at Hotel.`);
+    }
+
+    const booking = {
+      id: uid('tbk'), pnr: `DJ${Math.floor(100000 + Math.random() * 900000)}`, userId: user.id, userName: user.name, userPhone: user.phone,
+      serviceType, optionId: String(body.optionId), title: catalogItem.title, routeSummary: catalogItem.routeSummary,
+      pickup: String(body.pickup || 'Dehradun Junction').trim().slice(0, 100), dropoff: String(body.dropoff || catalogItem.routeSummary).trim().slice(0, 120),
+      travelDate: body.travelDate || new Date().toISOString().slice(0, 10), travelTime: body.travelTime || '09:00',
+      quantity, unitPrice, subtotal, promoCode: appliedPromo, discount, taxes, totalAmount, paymentMethod,
+      paymentStatus: paymentMethod === 'pay_at_hotel' ? 'pay_at_hotel' : 'paid', boardingCode: generateOtp(),
+      status: 'confirmed', createdAt: new Date().toISOString()
+    };
+
+    db.transaction(() => {
+      const txUser = db.data.users.find(u => u.id === user.id);
+      if (paymentMethod === 'wallet') {
+        txUser.walletBalance = Math.round((txUser.walletBalance - totalAmount) * 100) / 100;
+        db.data.transactions.unshift({ id: uid('txn'), userId: txUser.id, type: 'debit', amount: totalAmount, description: `${serviceType.toUpperCase()} booking: ${catalogItem.title}`, rideId: null, timestamp: new Date().toISOString() });
+      }
+      if (!Array.isArray(db.data.travelBookings)) db.data.travelBookings = [];
+      db.data.travelBookings.unshift(booking);
+    });
+    broadcast('travel_bookings_updated', { travelBookings: db.data.travelBookings });
+    broadcast('users_updated', { users: db.data.users, transactions: db.data.transactions });
+    sendBookingConfirmation({ phone: user.phone, bookingId: booking.pnr, summary: `${booking.title} (₹${booking.totalAmount})` }).catch(() => {});
+    json({ booking }, 201);
+  });
+
+  router.post('/travel/bookings/:id/cancel', (ctx) => {
+    const { params, json } = ctx;
+    const booking = (db.data.travelBookings || []).find(b => b.id === params.id);
+    if (!booking) throw new NotFoundError('Booking not found.');
+    requireSelfOrAdmin(ctx, booking.userId);
+    if (booking.status === 'cancelled') throw new BadRequestError('Booking already cancelled.');
+    booking.status = 'cancelled';
+    if (booking.paymentMethod === 'wallet' && booking.paymentStatus === 'paid') {
+      const user = db.data.users.find(u => u.id === booking.userId);
+      if (user) {
+        user.walletBalance = Math.round((user.walletBalance + booking.totalAmount) * 100) / 100;
+        booking.paymentStatus = 'refunded';
+        db.data.transactions.unshift({ id: uid('txn'), userId: user.id, type: 'credit', amount: booking.totalAmount, description: `Refund: Cancelled ${booking.serviceType.toUpperCase()} (${booking.pnr})`, rideId: null, timestamp: new Date().toISOString() });
+      }
+    }
+    db.save();
+    broadcast('travel_bookings_updated', { travelBookings: db.data.travelBookings });
+    broadcast('users_updated', { users: db.data.users, transactions: db.data.transactions });
+    json({ booking });
+  });
+}
+
+module.exports = { registerBookingRoutes };

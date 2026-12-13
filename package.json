@@ -1,0 +1,21 @@
+{
+  "name": "dehradun-junction-platform",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Dehradun Junction — Full-Stack Monorepo (6 Domain Microservices + Classic Super-App Web + Mobile Expo + Shared Packages)",
+  "main": "server.js",
+  "workspaces": [
+    "apps/partner-ops",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/run-tests.js",
+    "smoke": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

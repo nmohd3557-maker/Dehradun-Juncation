@@ -806,7 +806,7 @@ export function renderHubAllServicesPage(hub) {
         ['rentals', 'Scooty & Bike Rentals'], ['vikram', 'Vikram & E-Bus Routes'], ['food', 'Food & Bazaar Vouchers'],
         ['shifting', 'Room Shifting & Chota Hathi'], ['parcel_send', 'Express Parcel & Courier'], ['live_alerts', 'Airport & Live Arrivals'],
         ['city_parking_traffic', 'Parking & Mall Rd Rules'], ['city_govt_directory', 'RTO UK-07 & Govt Desk'], ['city_pet_care', 'Pet Taxi, Vets & Boarding'],
-        ['biz_corporate', 'Corporate & IT Park Pass']
+        ['biz_corporate', 'Corporate & IT Park Pass'], ['partner_hub', 'Partner Onboarding (Hotel/PG/Scooty)']
       ]
     },
     {

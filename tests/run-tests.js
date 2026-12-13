@@ -21,6 +21,7 @@ const { registerCarpoolRoutes } = require('../services/mobility-service/src/carp
 const { registerBookingRoutes } = require('../services/travel-supply-service/src/bookings.routes');
 const { registerPropertyRoutes } = require('../services/city-verticals-service/src/properties.routes');
 const { registerCityHubRoutes } = require('../services/city-verticals-service/src/cityhub.routes');
+const { registerPartnerRoutes } = require('../services/city-verticals-service/src/partners.routes');
 const { registerPaymentRoutes, signPaymentPayload } = require('../services/booking-payment-service/src/payments.routes');
 const { registerDriverRoutes } = require('../services/mobility-service/src/drivers.routes');
 const { registerAdminRoutes } = require('../services/booking-payment-service/src/admin.routes');
@@ -119,6 +120,7 @@ async function run() {
   router.mount('/api', registerBookingRoutes, deps);
   router.mount('/api', registerPropertyRoutes, deps);
   router.mount('/api', registerCityHubRoutes, deps);
+  router.mount('/api', registerPartnerRoutes, deps);
   router.mount('/api', registerPaymentRoutes, deps);
   router.mount('/api', registerDriverRoutes, deps);
   router.mount('/api', registerAdminRoutes, deps);
@@ -612,6 +614,48 @@ async function run() {
     // Verify mobile app manifest & LOB config
     const mobileAppJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'mobile', 'app.json'), 'utf8'));
     assert.strictEqual(mobileAppJson.expo.name, 'Dehradun Junction');
+  });
+
+  await test('Partner Onboarding: Submit Hotel/Rental -> Admin Verify -> Live Bootstrap & Booking Stock Decrement', async () => {
+    const unauth = await invokeRouter(router, 'POST', '/api/partners/listings', {
+      category: 'hotel', businessName: 'Unauthorized Inn', area: 'Rajpur Rd', price: 1100
+    });
+    assert.strictEqual(unauth.status, 401);
+
+    const createdHotel = await invokeRouter(router, 'POST', '/api/partners/listings', {
+      userId: 'usr_rahul', category: 'hotel', businessName: 'Rajpur Pine Stay', area: 'Jakhan, Rajpur Rd',
+      categorySubtype: 'Budget Family', price: 1450, unitsAvailable: 2, contactPhone: '9876543210'
+    }, rahulToken);
+    assert.strictEqual(createdHotel.status, 201);
+    assert.strictEqual(createdHotel.data.listing.status, 'pending_review');
+    const ptlHotelId = createdHotel.data.listing.id;
+
+    // Pending listing is hidden from public catalog until approved
+    const pubBefore = await invokeRouter(router, 'GET', '/api/bootstrap');
+    assert(!pubBefore.data.travelCatalog.hotel.some(h => h.id === ptlHotelId));
+
+    // Non-admin cannot approve
+    assert.strictEqual((await invokeRouter(router, 'PATCH', `/api/partners/listings/${ptlHotelId}/verify`, { status: 'approved' }, rahulToken)).status, 403);
+
+    // Admin verifies listing -> appears in live travelCatalog & becomes bookable
+    const admSess = await invokeRouter(router, 'POST', '/api/auth/admin-login', { passcode: ADMIN_PASSCODE });
+    const approved = await invokeRouter(router, 'PATCH', `/api/partners/listings/${ptlHotelId}/verify`, { status: 'approved' }, admSess.data.token);
+    assert.strictEqual(approved.status, 200);
+    assert.strictEqual(approved.data.listing.verified, true);
+
+    const pubAfter = await invokeRouter(router, 'GET', '/api/bootstrap');
+    assert(pubAfter.data.travelCatalog.hotel.some(h => h.id === ptlHotelId && h.price === 1450));
+
+    const bk = await invokeRouter(router, 'POST', '/api/travel/bookings', {
+      userId: 'usr_rahul', serviceType: 'hotel', optionId: ptlHotelId, quantity: 2, paymentMethod: 'pay_at_hotel'
+    }, rahulToken);
+    assert.strictEqual(bk.status, 201);
+
+    // Stock hits 0 so a second booking fails cleanly
+    const soldOut = await invokeRouter(router, 'POST', '/api/travel/bookings', {
+      userId: 'usr_rahul', serviceType: 'hotel', optionId: ptlHotelId, quantity: 1, paymentMethod: 'upi'
+    }, rahulToken);
+    assert.strictEqual(soldOut.status, 400);
   });
 
   db.close();

@@ -9,6 +9,7 @@ const explorePropertyCatalog = require('../../../city-verticals-service/src/expl
 const travelPlusCatalog = require('../../../travel-supply-service/src/travelPlusCatalog');
 const carpoolExtraCatalog = require('../../../mobility-service/src/carpoolExtraCatalog');
 const { getPaymentProvider, getNotificationProvider } = require('../../../../packages/integrations');
+const { getApprovedPartnerCatalogOverrides } = require('../../../city-verticals-service/src/partners.routes');
 const { sanitizeBootstrapForUser } = require('../core/sanitizer');
 
 function registerHealthRoutes(router, { db, sseHub }) {
@@ -43,21 +44,30 @@ function registerHealthRoutes(router, { db, sseHub }) {
   });
 
   router.get('/bootstrap', (ctx) => {
+    const partnerCatalog = getApprovedPartnerCatalogOverrides(db);
     const catalogs = {
       serviceArea: { city: 'Dehradun', hub: 'Dehradun Junction', maxRadiusKm: MAX_RADIUS_KM },
       map: { nodes: NODES, edges: EDGES, landmarks: getLandmarks(), features: MAP_FEATURES },
       vehicleTypes: VEHICLE_TYPES, carpoolHubs: CARPOOL_HUBS,
       placeCategories: PLACE_CATEGORIES, visitorEssentials: VISITOR_ESSENTIALS, places: DEHRADUN_PLACES, itineraries: EXPLORE_ITINERARIES,
-      hospitals: HOSPITALS, colleges: COLLEGES, connectedHubs: CONNECTED_HUBS, travelCatalog: TRAVEL_CATALOG,
+      hospitals: HOSPITALS, colleges: COLLEGES, connectedHubs: CONNECTED_HUBS,
+      travelCatalog: {
+        ...TRAVEL_CATALOG,
+        bus: [...TRAVEL_CATALOG.bus, ...partnerCatalog.buses],
+        hotel: [...TRAVEL_CATALOG.hotel, ...partnerCatalog.hotels]
+      },
       carpoolExtra: carpoolExtraCatalog,
       cityHubCatalog: {
-        rentals: cityHubCatalog.RENTAL_FLEET,
+        rentals: [...cityHubCatalog.RENTAL_FLEET, ...partnerCatalog.rentals],
         vikramRoutes: cityHubCatalog.VIKRAM_ROUTES,
         studentPasses: cityHubCatalog.STUDENT_PASSES,
         studentAddons: cityHubCatalog.STUDENT_ADDONS,
         medicalExtra: cityHubCatalog.MEDICAL_EXTRA,
         medicalCare: medicalCareCatalog,
-        studentHub: studentHubCatalog,
+        studentHub: {
+          ...studentHubCatalog,
+          PG_HOSTELS_LIST: [...studentHubCatalog.PG_HOSTELS_LIST, ...partnerCatalog.pgs]
+        },
         exploreExtra: {
           adventures: explorePropertyCatalog.ADVENTURE_ACTIVITIES,
           camping: explorePropertyCatalog.CAMPING_STAYS,

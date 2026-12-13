@@ -1,4 +1,4 @@
-import { API } from '../../core/apiClient.js?v=35';
+import { API } from '../../core/apiClient.js?v=36';
 import { playChime } from '../../core/sound.js?v=4';
 import { escapeHtml } from '../../core/utils.js?v=4';
 import {
@@ -18,7 +18,7 @@ import {
   renderMedicalExtraBlock,
   renderCityOrderDetailPage,
   bindCityHubEvents
-} from '../city-superapp/cityHubPages.js?v=34';
+} from '../city-superapp/cityHubPages.js?v=35';
 import {
   renderMedicalServicesStrip,
   renderMedAmbulancePage,
@@ -50,7 +50,7 @@ import {
   renderStuInternshipsPage,
   renderStuFresherGuidePage,
   bindStudentHubEvents
-} from '../student-campus/studentHubPages.js?v=33';
+} from '../student-campus/studentHubPages.js?v=34';
 import {
   renderExploreToolsStrip,
   renderPropertyToolsStrip,
@@ -85,6 +85,7 @@ import {
   renderTrvGstExpensePage,
   bindTravelPlus2Events
 } from '../travel-supply/travelPlusPages2.js?v=33';
+import { renderPartnerHubPage, bindPartnerHubEvents } from './partnerPortalPage.js?v=1';
 import {
   renderHubWalletPage,
   renderHubProfileReferPage,
@@ -113,7 +114,7 @@ import {
   renderHubAllServicesPage,
   renderAuthOtpLoginPage,
   bindCityExtrasEvents
-} from '../city-superapp/cityExtrasPages.js?v=35';
+} from '../city-superapp/cityExtrasPages.js?v=36';
 import {
   renderSvcCarpoolHubPage,
   renderSvcCabHubPage,
@@ -440,6 +441,7 @@ export class HubController {
       prop_my_inquiries: () => renderPropMyInquiriesPage(this),
       prop_localities: () => renderPropLocalitiesPage(this),
       prop_owner_dashboard: () => renderPropOwnerDashboardPage(this),
+      partner_hub: () => renderPartnerHubPage(this),
       property_detail: () => this.renderPropertyDetail(),
       property_post: () => this.renderPropertyPostPage(),
       travel: () => this.renderTravelHub(),
@@ -560,6 +562,7 @@ export class HubController {
       prop_my_inquiries: 'anim-property',
       prop_localities: 'anim-property',
       prop_owner_dashboard: 'anim-property',
+      partner_hub: 'anim-property',
       property_detail: 'anim-scenic-page',
       property_post: 'anim-property',
       travel: 'anim-travel',
@@ -818,6 +821,7 @@ export class HubController {
           <button class="city-tool-btn" data-go-screen="city_govt_directory"><span>🏛️</span><small>${this.t('Govt & RTO', 'सरकारी ऑफिस')}</small></button>
           <button class="city-tool-btn" data-go-screen="city_pet_care"><span>🐾</span><small>${this.t('Pet Care & Vet', 'पेट व डॉक्टर')}</small></button>
           <button class="city-tool-btn" data-go-screen="biz_corporate"><span>🏢</span><small>${this.t('Corporate Pass', 'कॉर्पोरेट पास')}</small></button>
+          <button class="city-tool-btn" data-go-screen="partner_hub"><span>🤝</span><small>${this.t('Partner Hub', 'पार्टनर बनें')}</small></button>
           <button class="city-tool-btn" data-go-screen="hub_wallet"><span>💳</span><small>${this.t('Wallet', 'वॉलेट')}</small></button>
           <button class="city-tool-btn" data-go-screen="hub_profile_refer"><span>🎁</span><small>${this.t('Refer & Earn', 'रेफ़र करें')}</small></button>
         </div></details>
@@ -1707,6 +1711,11 @@ export class HubController {
       <button class="btn btn-outline btn-sm" data-go-screen="home" style="margin-bottom:6px;">← Home</button>
       <div class="section-heading">${this.t('Travel & Stay Booking', 'ट्रैवल एवं स्टे बुकिंग')}</div>
       <div class="section-sub">${this.t('Aapko kya book karna hai?', 'आपको क्या बुक करना है?')}</div>
+
+      <div class="card" style="padding:8px 10px; margin-bottom:8px; border-color:rgba(16,185,129,0.35); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="font-size:11.5px;"><strong>🤝 Hotel, PG, Scooty ya Bus Owner hain?</strong><div style="color:var(--text-muted); font-size:10.5px;">Apni real rooms, beds &amp; rates live list karein.</div></div>
+        <button class="btn btn-emerald btn-sm" data-go-screen="partner_hub" style="white-space:nowrap;">+ List Stock →</button>
+      </div>
 
       <div class="service-grid-6">
         ${services.map(s => `
@@ -2628,5 +2637,6 @@ export class HubController {
     bindAccountSupportEvents(this);
     bindCityExtrasEvents(this);
     bindQuickServiceEvents(this);
+    bindPartnerHubEvents(this);
   }
 }

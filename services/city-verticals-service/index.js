@@ -3,6 +3,7 @@ module.exports = {
   ...require('./src/propertyCatalog'),
   ...require('./src/properties.routes'),
   ...require('./src/cityhub.routes'),
+  ...require('./src/partners.routes'),
   medicalCareCatalog: require('./src/medicalCareCatalog'),
   studentHubCatalog: require('./src/studentHubCatalog'),
   explorePropertyCatalog: require('./src/explorePropertyCatalog'),

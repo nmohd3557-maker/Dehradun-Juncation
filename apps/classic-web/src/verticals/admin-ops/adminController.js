@@ -1,4 +1,4 @@
-import { API, setAuthToken } from '../../core/apiClient.js?v=35';
+import { API, setAuthToken } from '../../core/apiClient.js?v=36';
 import { escapeHtml } from '../../core/utils.js?v=4';
 
 export class AdminController {
@@ -22,9 +22,10 @@ export class AdminController {
 
     const {
       rides = [], carpools = [], carpoolBookings = [], travelBookings = [],
-      cityOrders = [], properties = [], propertyInquiries = [], disputes = [], driverPayouts = [],
+      cityOrders = [], properties = [], propertyInquiries = [], partnerListings = [], disputes = [], driverPayouts = [],
       drivers = [], promos = [], sosAlerts = [], settings = {}, map
     } = this.app.state;
+    const pendingPartners = partnerListings.filter(p => p.status === 'pending_review');
     const activeRides = rides.filter(r => ['searching', 'accepted', 'arrived', 'in_progress'].includes(r.status));
     const completedRides = rides.filter(r => r.status === 'completed');
     const onlineDrivers = drivers.filter(d => d.online);
@@ -138,6 +139,24 @@ export class AdminController {
       </div>
 
       <div class="card">
+        <div class="card-title"><span>🤝 Partner Supply Approvals (${partnerListings.length})</span><span class="status-pill ${pendingPartners.length ? 'searching' : 'completed'}">${pendingPartners.length} Pending</span></div>
+        ${partnerListings.length === 0 ? `<div style="font-size:12.5px; color:var(--text-muted);">No partner listings submitted yet.</div>` : `
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>Business</th><th>Category &amp; Area</th><th>Price / Stock</th><th>Status</th><th>Action</th></tr></thead><tbody>
+            ${partnerListings.map(p => `<tr>
+              <td><strong>${this.escape(p.businessName)}</strong><div style="font-size:11px; color:var(--text-muted);">Owner: ${this.escape(p.ownerName)} • ${this.escape(p.contactPhone || '')}</div></td>
+              <td style="text-transform:uppercase; font-size:11.5px;">${this.escape(p.category)} (${this.escape(p.categorySubtype || '')})<div style="text-transform:none; color:var(--text-dim);">${this.escape(p.area)}</div></td>
+              <td><strong style="color:var(--emerald);">₹${p.price}</strong> • ${p.unitsAvailable} open</td>
+              <td><span class="status-pill ${p.status === 'approved' ? 'completed' : p.status === 'rejected' ? 'cancelled' : 'searching'}">${this.escape(p.status)}</span></td>
+              <td><div class="inline-row" style="gap:4px;">
+                ${p.status !== 'approved' ? `<button class="btn btn-emerald btn-sm" data-adm-ptl-verify="${this.escape(p.id)}|approved">✓ Approve</button>` : ''}
+                ${p.status !== 'rejected' ? `<button class="btn btn-danger btn-sm" data-adm-ptl-verify="${this.escape(p.id)}|rejected">✕ Reject</button>` : ''}
+              </div></td>
+            </tr>`).join('')}
+          </tbody></table></div>
+        `}
+      </div>
+
+      <div class="card">
         <div class="card-title"><span>🏢 Dehradun Property Listings (${properties.length})</span></div>
         <div class="table-wrap"><table class="data-table"><thead><tr><th>Property</th><th>Locality</th><th>Deal</th><th>Price</th><th>Verified</th></tr></thead><tbody>
           ${properties.slice(0, 15).map(p => `<tr><td><strong>${this.escape(p.title)}</strong></td><td>${this.escape(p.locality)}</td><td style="text-transform:uppercase;">${this.escape(p.dealType)} (${this.escape(p.category)})</td><td style="color:var(--emerald); font-weight:700;">${this.escape(p.priceLabel)}</td><td><span class="status-pill ${p.verified ? 'completed' : 'searching'}">${p.verified ? 'Verified' : 'Pending'}</span></td></tr>`).join('')}
@@ -226,7 +245,7 @@ export class AdminController {
 
       <div class="inline-row" style="gap:8px; margin-bottom:16px; flex-wrap:wrap;">
         <button class="btn ${this.adminTab === 'fleet' ? 'btn-primary' : 'btn-outline'} btn-sm" data-adm-tab="fleet">📊 Fleet &amp; Rides</button>
-        <button class="btn ${this.adminTab === 'cityops' ? 'btn-primary' : 'btn-outline'} btn-sm" data-adm-tab="cityops">🏙️ City Orders &amp; Property (${cityOrders.length + properties.length})</button>
+        <button class="btn ${this.adminTab === 'cityops' ? 'btn-primary' : 'btn-outline'} btn-sm" data-adm-tab="cityops">🏙️ City, Partners &amp; Property (${cityOrders.length + properties.length + partnerListings.length})</button>
         <button class="btn ${this.adminTab === 'disputes' ? 'btn-primary' : 'btn-outline'} btn-sm" data-adm-tab="disputes">🚨 SOS &amp; Disputes (${openDisputes.length + activeSos.length})</button>
         <button class="btn ${this.adminTab === 'analytics' ? 'btn-primary' : 'btn-outline'} btn-sm" data-adm-tab="analytics">📈 Analytics &amp; Export</button>
       </div>
@@ -301,6 +320,14 @@ export class AdminController {
       } catch (err) { this.app.toast(err.message, 'error'); }
     }));
     this.container.querySelectorAll('[data-adm-drv-toggle]').forEach(btn => btn.addEventListener('click', async () => { try { await API.updateDriver(btn.dataset.admDrvToggle, { online: btn.dataset.online !== 'true' }); } catch (err) { this.app.toast(err.message, 'error'); } }));
+    this.container.querySelectorAll('[data-adm-ptl-verify]').forEach(btn => btn.addEventListener('click', async () => {
+      const [id, status] = btn.dataset.admPtlVerify.split('|');
+      try {
+        await API.verifyPartnerListing(id, { status });
+        await this.app.refreshBootstrap();
+        this.app.toast(status === 'approved' ? '✅ Partner listing approved & live!' : 'Partner listing marked rejected.');
+      } catch (err) { this.app.toast(err.message, 'error'); }
+    }));
     this.container.querySelectorAll('[data-adm-cancel-ride]').forEach(btn => btn.addEventListener('click', async () => {
       try {
         await API.adminCancelRide(btn.dataset.admCancelRide, { reason: 'Aborted from Admin Operations Console' });

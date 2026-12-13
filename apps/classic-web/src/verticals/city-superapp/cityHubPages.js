@@ -60,7 +60,10 @@ export function renderRentalsPage(hub) {
   const filtered = list.filter(r => hub.rentalCatFilter === 'All' || r.category === hub.rentalCatFilter);
 
   return `
-    <button class="btn btn-outline btn-sm" data-go-screen="home" style="margin-bottom:8px;">← Back to Home</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+      <button class="btn btn-outline btn-sm" data-go-screen="home">← Back to Home</button>
+      <button class="btn btn-emerald btn-sm" data-go-screen="partner_hub">+ List Scooty Shop →</button>
+    </div>
     <div class="section-heading">🛵 ${hub.t('Scooty, Bike & EV Rentals', 'स्कूटी, बाइक और ईवी रेंटल')}</div>
     <div class="section-sub">${hub.t('Rajpur Rd, Clock Tower, ISBT & UPES • Helmets + KYC verified', 'राजपुर रोड, घंटाघर, आईएसबीटी व यूपीईएस • हेलमेट फ्री')}</div>
 

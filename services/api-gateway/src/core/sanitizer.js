@@ -88,6 +88,10 @@ function sanitizeBootstrapForUser(data, ctxUser, catalogs) {
       ? (data.propertyInquiries || [])
       : (data.propertyInquiries || []).filter(i => i.userId === actorId);
 
+  const partnerListings = (data.partnerListings || [])
+    .filter(item => isAdmin || (actorId && item.ownerId === actorId) || item.status === 'approved')
+    .map(item => (isAdmin || (actorId && item.ownerId === actorId) ? item : { ...item, gstOrRegNo: undefined }));
+
   const transactions = !actorId
     ? []
     : isAdmin
@@ -120,6 +124,7 @@ function sanitizeBootstrapForUser(data, ctxUser, catalogs) {
     driverPayouts,
     properties: data.properties || [],
     propertyInquiries,
+    partnerListings,
     transactions,
     promos: data.promos,
     sosAlerts,

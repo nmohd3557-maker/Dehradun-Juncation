@@ -50,6 +50,10 @@ export function renderStuPgFinderPage(hub) {
 
   return `
     ${stuSubHeader(hub, '🏠 PG, Hostel & Flatmate Finder', 'पीजी, हॉस्टल और रूममेट खोजें', 'Campus-belt PGs across Bidholi, Clement Town, Prem Nagar, Rajpur & Karanpur.')}
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+      <span style="font-size:11px; color:var(--text-muted);">PG / Hostel Owner hain?</span>
+      <button class="btn btn-emerald btn-sm" data-go-screen="partner_hub">+ List Your PG →</button>
+    </div>
     <div class="tag-cloud" style="margin-top:0; margin-bottom:10px;">
       ${belts.map(b => `<button class="tag-chip ${hub.stuPgBelt === b ? 'selected' : ''}" data-pg-belt="${escapeHtml(b)}">${escapeHtml(b)}</button>`).join('')}
     </div>

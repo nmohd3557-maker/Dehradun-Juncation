@@ -19,7 +19,7 @@ const {
   registerCarpoolRoutes
 } = require('../../mobility-service');
 const { registerBookingRoutes } = require('../../travel-supply-service');
-const { registerPropertyRoutes, registerCityHubRoutes } = require('../../city-verticals-service');
+const { registerPropertyRoutes, registerCityHubRoutes, registerPartnerRoutes } = require('../../city-verticals-service');
 const { registerPaymentRoutes, registerAdminRoutes } = require('../../booking-payment-service');
 
 function createGatewayServer() {
@@ -46,6 +46,7 @@ function createGatewayServer() {
   apiRouter.mount('/api', registerBookingRoutes, deps);
   apiRouter.mount('/api', registerPropertyRoutes, deps);
   apiRouter.mount('/api', registerCityHubRoutes, deps);
+  apiRouter.mount('/api', registerPartnerRoutes, deps);
   apiRouter.mount('/api', registerPaymentRoutes, deps);
   apiRouter.mount('/api', registerAdminRoutes, deps);
 

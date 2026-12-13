@@ -4,8 +4,9 @@ const { generateOtp } = require('../../auth-wallet-service/src/auth.service');
 const { TRAVEL_CATALOG, HOSPITALS, COLLEGES } = require('./superAppCatalog');
 const { sendBookingConfirmation } = require('../../../packages/integrations');
 const { requireSelfOrAdmin } = require('../../api-gateway/src/middleware/authMiddleware');
+const { findApprovedPartnerListing } = require('../../city-verticals-service/src/partners.routes');
 
-function resolveCatalogBookingOption(serviceType, optionId) {
+function resolveCatalogBookingOption(serviceType, optionId, db = null) {
   if (!optionId) return null;
   const catalogList = TRAVEL_CATALOG[serviceType] || [];
   const item = catalogList.find(x => x.id === optionId);
@@ -15,6 +16,17 @@ function resolveCatalogBookingOption(serviceType, optionId) {
       routeSummary: `${item.route} (${item.dep} • ${item.type})`,
       unitPrice: item.price
     };
+  }
+  if (['hotel', 'bus'].includes(serviceType) && db) {
+    const partner = findApprovedPartnerListing(db, serviceType, optionId);
+    if (partner) {
+      return {
+        title: `${partner.businessName} ✓`,
+        routeSummary: `${partner.area} • ${partner.timingsOrRule || partner.categorySubtype}`,
+        unitPrice: partner.price,
+        partnerListingId: partner.id
+      };
+    }
   }
   if (serviceType === 'hotel') {
     for (const h of HOSPITALS) {
@@ -42,12 +54,18 @@ function registerBookingRoutes(router, { db, broadcast }) {
       throw new BadRequestError('Invalid booking service type.');
     }
 
-    const catalogItem = resolveCatalogBookingOption(serviceType, String(body.optionId || '').trim());
+    const catalogItem = resolveCatalogBookingOption(serviceType, String(body.optionId || '').trim(), db);
     if (!catalogItem) {
       throw new BadRequestError('Valid catalog optionId is required for booking.');
     }
 
     const quantity = Math.max(1, Math.min(8, Number(body.quantity) || 1));
+    if (catalogItem.partnerListingId) {
+      const pItem = (db.data.partnerListings || []).find(p => p.id === catalogItem.partnerListingId);
+      if (!pItem || pItem.unitsAvailable < quantity) {
+        throw new BadRequestError(`Only ${pItem ? pItem.unitsAvailable : 0} unit(s) available right now for ${catalogItem.title}.`);
+      }
+    }
     const unitPrice = catalogItem.unitPrice;
     const subtotal = quantity * unitPrice;
 
@@ -93,7 +111,15 @@ function registerBookingRoutes(router, { db, broadcast }) {
       }
       if (!Array.isArray(db.data.travelBookings)) db.data.travelBookings = [];
       db.data.travelBookings.unshift(booking);
+      if (catalogItem.partnerListingId) {
+        const pItem = (db.data.partnerListings || []).find(p => p.id === catalogItem.partnerListingId);
+        if (pItem) {
+          pItem.unitsAvailable = Math.max(0, (pItem.unitsAvailable || 0) - quantity);
+          if (pItem.unitsAvailable === 0) pItem.available = false;
+        }
+      }
     });
+    if (catalogItem.partnerListingId) broadcast('partners_updated', { partnerListings: db.data.partnerListings });
     broadcast('travel_bookings_updated', { travelBookings: db.data.travelBookings });
     broadcast('users_updated', { users: db.data.users, transactions: db.data.transactions });
     sendBookingConfirmation({ phone: user.phone, bookingId: booking.pnr, summary: `${booking.title} (₹${booking.totalAmount})` }).catch(() => {});

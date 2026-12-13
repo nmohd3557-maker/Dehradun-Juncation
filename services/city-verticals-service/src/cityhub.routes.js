@@ -19,11 +19,25 @@ const studentHubCatalog = require('./studentHubCatalog');
 const explorePropertyCatalog = require('./explorePropertyCatalog');
 const travelPlusCatalog = require('../../travel-supply-service/src/travelPlusCatalog');
 const cityExtrasCatalog = require('./cityExtrasCatalog');
+const { findApprovedPartnerListing } = require('./partners.routes');
 
-function resolveCityOrderOption(orderType, optionId, units = 1) {
+function resolveCityOrderOption(orderType, optionId, units = 1, db = null) {
   const qty = Math.max(1, Math.min(30, Number(units) || 1));
   if (orderType === 'rental') {
-    const r = RENTAL_FLEET.find(x => x.id === optionId);
+    let r = RENTAL_FLEET.find(x => x.id === optionId);
+    let partnerListingId = null;
+    if (!r && db) {
+      const p = findApprovedPartnerListing(db, 'rental', optionId);
+      if (p) {
+        partnerListingId = p.id;
+        r = {
+          name: `${p.businessName} ✓`,
+          hub: p.area,
+          hourlyPrice: p.hourlyPrice || Math.max(49, Math.round(p.price * 0.18)),
+          dailyPrice: p.price
+        };
+      }
+    }
     if (!r) return null;
     const useDaily = qty >= 7;
     const subtotal = useDaily ? Math.ceil(qty / 24) * r.dailyPrice : qty * r.hourlyPrice;
@@ -31,7 +45,8 @@ function resolveCityOrderOption(orderType, optionId, units = 1) {
       title: `${r.name} (${useDaily ? `${Math.ceil(qty / 24)} day(s)` : `${qty} hr(s)`})`,
       areaSummary: `${r.hub} • Helmet & KYC verified`,
       unitPrice: useDaily ? r.dailyPrice : r.hourlyPrice,
-      subtotal
+      subtotal,
+      partnerListingId
     };
   }
   if (orderType === 'student_pass') {
@@ -106,9 +121,23 @@ function resolveCityOrderOption(orderType, optionId, units = 1) {
     return { title: s.name, areaSummary: s.desc, unitPrice: s.price, subtotal: s.price * qty };
   }
   if (orderType === 'stu_pg_lock') {
-    const pg = (studentHubCatalog.PG_HOSTELS_LIST || []).find(x => x.depositOptionId === optionId);
+    let pg = (studentHubCatalog.PG_HOSTELS_LIST || []).find(x => x.depositOptionId === optionId);
+    let partnerListingId = null;
+    if (!pg && db) {
+      const p = findApprovedPartnerListing(db, 'pg', optionId);
+      if (p) {
+        partnerListingId = p.id;
+        pg = {
+          name: `${p.businessName} ✓`,
+          belt: p.area,
+          rentMonthly: p.price,
+          gender: p.categorySubtype || 'Co-ed',
+          tokenAmount: p.tokenAmount || 1000
+        };
+      }
+    }
     if (!pg) return null;
-    return { title: `PG Bed Reserve: ${pg.name}`, areaSummary: `${pg.belt} • Rent ₹${pg.rentMonthly}/mo (${pg.gender})`, unitPrice: pg.tokenAmount, subtotal: pg.tokenAmount };
+    return { title: `PG Bed Reserve: ${pg.name}`, areaSummary: `${pg.belt} • Rent ₹${pg.rentMonthly}/mo (${pg.gender})`, unitPrice: pg.tokenAmount, subtotal: pg.tokenAmount, partnerListingId };
   }
   if (orderType === 'stu_library') {
     const lib = (studentHubCatalog.COACHING_AND_LIBRARIES?.libraries || []).find(x => x.id === optionId);
@@ -251,8 +280,14 @@ function registerCityHubRoutes(router, { db, broadcast }) {
       throw new BadRequestError('Invalid city hub orderType.');
     }
 
-    const resolved = resolveCityOrderOption(orderType, String(body.optionId || '').trim(), body.units);
+    const resolved = resolveCityOrderOption(orderType, String(body.optionId || '').trim(), body.units, db);
     if (!resolved) throw new BadRequestError('Valid optionId is required.');
+    if (resolved.partnerListingId) {
+      const pItem = (db.data.partnerListings || []).find(p => p.id === resolved.partnerListingId);
+      if (!pItem || pItem.unitsAvailable < 1) {
+        throw new BadRequestError(`No units currently available for ${resolved.title}.`);
+      }
+    }
 
     const gst = Math.round(resolved.subtotal * 0.05);
     const totalAmount = resolved.subtotal + gst;
@@ -301,7 +336,15 @@ function registerCityHubRoutes(router, { db, broadcast }) {
       }
       if (!Array.isArray(db.data.cityOrders)) db.data.cityOrders = [];
       db.data.cityOrders.unshift(order);
+      if (resolved.partnerListingId) {
+        const pItem = (db.data.partnerListings || []).find(p => p.id === resolved.partnerListingId);
+        if (pItem) {
+          pItem.unitsAvailable = Math.max(0, (pItem.unitsAvailable || 0) - 1);
+          if (pItem.unitsAvailable === 0) pItem.available = false;
+        }
+      }
     });
+    if (resolved.partnerListingId) broadcast('partners_updated', { partnerListings: db.data.partnerListings });
     broadcast('city_orders_updated', { cityOrders: db.data.cityOrders });
     broadcast('users_updated', { users: db.data.users, transactions: db.data.transactions });
     sendBookingConfirmation({ phone: user.phone, bookingId: order.code, summary: `${order.title} (₹${order.totalAmount})` }).catch(() => {});

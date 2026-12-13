@@ -1,7 +1,7 @@
-import { API } from '../../core/apiClient.js?v=35';
+import { API } from '../../core/apiClient.js?v=36';
 import { escapeHtml } from '../../core/utils.js?v=4';
-import { trvSubHeader } from './travelPlusPages.js?v=28';
-import { downloadReceiptHtml } from '../city-superapp/cityHubPages.js?v=34';
+import { trvSubHeader } from './travelPlusPages.js?v=29';
+import { downloadReceiptHtml } from '../city-superapp/cityHubPages.js?v=35';
 
 export function renderTrvWorkationPetsPage(hub) {
   const list = hub.app.state.cityHubCatalog?.travelPlus?.WORKATION_AND_PET_STAYS || [];
@@ -30,16 +30,16 @@ export function renderTrvTrainGuidePage(hub) {
   const g = hub.app.state.cityHubCatalog?.travelPlus?.TRAIN_SEAT_AND_QUOTA_GUIDE || {};
   return `
     ${trvSubHeader(hub, '💺 Train Class, Tatkal & Quota Helper', 'ट्रेन सीट क्लास, तत्काल व कोटा गाइड', 'Shatabdi/Vande Bharat EC vs CC classes, Tatkal timings & Senior Lower Berth.')}
-    <div class="card">
-      <div class="card-title">🚆 Dehradun Rail Classes</div>
+    <div class="card place-click-card" data-go-screen="svc_train_hub" style="cursor:pointer;">
+      <div class="card-title"><span>🚆 Dehradun Rail Classes</span><span style="font-size:11px; color:var(--emerald);">Book →</span></div>
       ${(g.classes || []).map(c => `
         <div style="padding:7px 0; border-bottom:1px dashed var(--border); font-size:11.5px;">
           <strong style="color:var(--sky);">${escapeHtml(c.code)}:</strong> ${escapeHtml(c.info)}
         </div>
       `).join('')}
     </div>
-    <div class="card">
-      <div class="card-title">⏰ Tatkal &amp; Senior Citizen Quotas</div>
+    <div class="card place-click-card" data-go-screen="svc_train_status" style="cursor:pointer;">
+      <div class="card-title"><span>⏰ Tatkal &amp; Senior Citizen Quotas</span><span style="font-size:11px; color:var(--emerald);">Live Halts →</span></div>
       ${(g.quotasAndTatkal || []).map(q => `<div style="font-size:11.5px; padding:4px 0;">✅ ${escapeHtml(q)}</div>`).join('')}
     </div>
     <button class="btn btn-primary btn-block" id="btnTrainToSearch">🚆 Book Dehradun / Haridwar Trains →</button>
@@ -73,14 +73,14 @@ export function renderTrvHighwayTollsPage(hub) {
   const ht = hub.app.state.cityHubCatalog?.travelPlus?.HIGHWAY_TOLLS_AND_DHABAS || {};
   return `
     ${trvSubHeader(hub, '🛣️ Expressway Tolls, Fog & Dhabas', 'देहरादून–दिल्ली हाईवे टोल व ढाबा गाइड', 'Mohand Elevated Expressway, Lacchiwala FASTag tolls & top family stopovers.')}
-    <div class="card" style="border-color:rgba(16,185,129,0.4);">
-      <div class="card-title">💳 FASTag Estimate</div>
+    <div class="card place-click-card" data-go-screen="trv_outstation_cabs" style="border-color:rgba(16,185,129,0.4); cursor:pointer;">
+      <div class="card-title"><span>💳 FASTag Estimate</span><span style="font-size:11px; color:var(--emerald);">Outstation Cabs →</span></div>
       <div style="font-size:12.5px; font-weight:700; color:var(--emerald);">${escapeHtml(ht.fastagSummary || '')}</div>
     </div>
     <div class="card">
-      <div class="card-title">🛑 Highway Checkpoints &amp; Stopovers</div>
+      <div class="card-title"><span>🛑 Highway Checkpoints &amp; Stopovers</span><button class="btn btn-outline btn-sm" data-go-screen="svc_cab_hub">Book Cab →</button></div>
       ${(ht.checkpoints || []).map(cp => `
-        <div style="padding:7px 0; border-bottom:1px dashed var(--border); font-size:11.5px;">
+        <div class="place-click-card" data-go-screen="svc_cab_hub" style="padding:7px 4px; border-bottom:1px dashed var(--border); font-size:11.5px; cursor:pointer;">
           <strong>${escapeHtml(cp.stop)}</strong>
           <div style="color:var(--text-muted); margin-top:2px;">${escapeHtml(cp.info)}</div>
         </div>
@@ -94,9 +94,10 @@ export function renderTrvStayChecklistPage(hub) {
   return `
     ${trvSubHeader(hub, '🏨 Stay Filters: Local-ID, Heaters & Suites', 'होटल चेकलिस्ट: लोकल आईडी, हीटर व फैमिली सुइट', 'Check couple Local-ID rules, winter oil heaters & 4-6 bed group rooms.')}
     ${filters.map(f => `
-      <div class="card">
+      <div class="card place-click-card" data-go-screen="svc_hotel_hub" style="cursor:pointer;">
         <div style="font-weight:800; font-size:13px; margin-bottom:4px;">🛏️ ${escapeHtml(f.tag)}</div>
         <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;">${escapeHtml(f.desc)}</div>
+        <div style="font-size:10.5px; color:var(--emerald); margin-top:4px; font-weight:700;">Browse Matching Stays →</div>
       </div>
     `).join('')}
     <button class="btn btn-emerald btn-block" id="btnStayChecklistToHotels">🏨 Browse Dehradun &amp; Mussoorie Hotels →</button>

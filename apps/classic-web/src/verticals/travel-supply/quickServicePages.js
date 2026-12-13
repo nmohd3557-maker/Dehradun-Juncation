@@ -160,7 +160,7 @@ export function renderSvcBusHubPage(hub) {
     ${bays.length ? `
       <div class="card">
         <div class="card-title"><span>🚏 ISBT Dehradun Platform Bays</span><button class="btn btn-outline btn-sm" data-go-screen="trv_isbt_guide">Full ISBT Guide</button></div>
-        ${bays.slice(0, 3).map(bay => `<div style="font-size:11.5px; padding:4px 0; border-bottom:1px dashed var(--border);"><strong>${escapeHtml(bay.bay)}:</strong> ${escapeHtml(bay.routes)}</div>`).join('')}
+        ${bays.slice(0, 3).map(bay => `<div class="place-click-card" data-go-screen="trv_isbt_guide" style="font-size:11.5px; padding:5px 4px; border-bottom:1px dashed var(--border); cursor:pointer;"><strong>${escapeHtml(bay.bay)}:</strong> ${escapeHtml(bay.routes)}</div>`).join('')}
       </div>
     ` : ''}
   `;
@@ -204,7 +204,7 @@ export function renderSvcTrainHubPage(hub) {
     ${liveTrains.length ? `
       <div class="card">
         <div class="card-title"><span>📡 Live DDN Station Board</span><button class="btn btn-outline btn-sm" data-go-screen="trv_train_guide">Quota &amp; Clockroom</button></div>
-        ${liveTrains.map(lt => `<div style="display:flex; justify-content:space-between; font-size:11.5px; padding:5px 0; border-bottom:1px dashed var(--border);"><span><strong>${escapeHtml(lt.number)}</strong> ${escapeHtml(lt.name)}</span><strong style="color:var(--emerald);">${escapeHtml(lt.arrival)} (${escapeHtml(lt.status)})</strong></div>`).join('')}
+        ${liveTrains.map(lt => `<div class="place-click-card" data-go-screen="svc_train_status" style="display:flex; justify-content:space-between; font-size:11.5px; padding:6px 4px; border-bottom:1px dashed var(--border); cursor:pointer;"><span><strong>${escapeHtml(lt.number)}</strong> ${escapeHtml(lt.name)}</span><strong style="color:var(--emerald);">${escapeHtml(lt.arrival)} (${escapeHtml(lt.status)})</strong></div>`).join('')}
       </div>
     ` : ''}
   `;
@@ -250,7 +250,7 @@ export function renderSvcHeliHubPage(hub) {
     ${policies.length ? `
       <div class="card">
         <div class="card-title"><span>🌦️ Weather Refund &amp; Biometric Norms</span><button class="btn btn-outline btn-sm" data-go-screen="exp_chardham">Char Dham Guide</button></div>
-        ${policies.map(p => `<div style="font-size:11.5px; padding:4px 0; border-bottom:1px dashed var(--border);"><strong>${escapeHtml(p.title)}:</strong> <span style="color:var(--text-muted);">${escapeHtml(p.desc)}</span></div>`).join('')}
+        ${policies.map(p => `<div class="place-click-card" data-go-screen="trv_refund_policy" style="font-size:11.5px; padding:5px 4px; border-bottom:1px dashed var(--border); cursor:pointer;"><strong>${escapeHtml(p.title)}:</strong> <span style="color:var(--text-muted);">${escapeHtml(p.desc)}</span></div>`).join('')}
       </div>
     ` : ''}
   `;

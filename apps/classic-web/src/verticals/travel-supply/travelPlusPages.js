@@ -123,14 +123,14 @@ export function renderTrvIsbtGuidePage(hub) {
   return `
     ${trvSubHeader(hub, '🚌 Dehradun ISBT Bus Bay Directory', 'देहरादून आईएसबीटी बस प्लेटफॉर्म गाइड', 'Shimla Bypass ISBT Volvo, Janrath & Uttarakhand Roadways platform numbers.')}
     <div class="card">
-      <div class="card-title">🚏 ISBT Boarding Platforms</div>
+      <div class="card-title"><span>🚏 ISBT Boarding Platforms</span><button class="btn btn-outline btn-sm" data-go-screen="svc_bus_hub">Book Bus →</button></div>
       ${bays.map(b => `
-        <div style="padding:7px 0; border-bottom:1px dashed var(--border); font-size:11.5px;">
+        <div class="place-click-card" data-go-screen="svc_bus_hub" style="padding:7px 4px; border-bottom:1px dashed var(--border); font-size:11.5px; cursor:pointer;">
           <div style="display:flex; justify-content:space-between; gap:8px;">
             <strong>${escapeHtml(b.corridor)}</strong>
             <span class="cp-pref highlight">${escapeHtml(b.bay)}</span>
           </div>
-          <div style="color:var(--text-muted); margin-top:2px;">🕒 ${escapeHtml(b.timing)}</div>
+          <div style="color:var(--text-muted); margin-top:2px;">🕒 ${escapeHtml(b.timing)} • <span style="color:var(--emerald);">Tap to Book →</span></div>
         </div>
       `).join('')}
     </div>
@@ -142,12 +142,12 @@ export function renderTrvStationAirportPage(hub) {
   const g = hub.app.state.cityHubCatalog?.travelPlus?.STATION_AIRPORT_GUIDE || {};
   return `
     ${trvSubHeader(hub, '🚆 Station Platforms & Airport Express', 'रेलवे स्टेशन प्लेटफॉर्म व जॉली ग्रांट एयरपोर्ट', 'Exit gates, pre-paid auto vs app cab lanes, parking & express pickup shortcuts.')}
-    <div class="card">
-      <div class="card-title">🚆 Dehradun Railway Station (DDN • PF 1–4)</div>
+    <div class="card place-click-card" data-go-screen="svc_train_hub" style="cursor:pointer;">
+      <div class="card-title"><span>🚆 Dehradun Railway Station (DDN • PF 1–4)</span><span style="font-size:11px; color:var(--emerald);">Trains →</span></div>
       ${(g.railway || []).map(r => `<div style="font-size:11.5px; padding:4px 0;">✅ ${escapeHtml(r)}</div>`).join('')}
     </div>
-    <div class="card">
-      <div class="card-title">✈️ Jolly Grant Airport (DED)</div>
+    <div class="card place-click-card" data-go-screen="live_alerts" style="cursor:pointer;">
+      <div class="card-title"><span>✈️ Jolly Grant Airport (DED)</span><span style="font-size:11px; color:var(--emerald);">Shuttle →</span></div>
       ${(g.airport || []).map(a => `<div style="font-size:11.5px; padding:4px 0;">✅ ${escapeHtml(a)}</div>`).join('')}
     </div>
     <div class="inline-row">
@@ -162,14 +162,14 @@ export function renderTrvDealsCouponsPage(hub) {
   return `
     ${trvSubHeader(hub, '🏷️ Active Offers, Promos & Cashback', 'प्रोमो कोड, कूपन व कैशबैक ऑफर्स', 'Apply these Dehradun Junction promo codes on Cabs, Airport rides & bookings.')}
     ${promos.map(p => `
-      <div class="card">
+      <div class="card place-click-card" data-copy-promo="${escapeHtml(p.code)}" style="cursor:pointer;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <div>
             <span class="status-pill completed" style="letter-spacing:0.08em; margin-bottom:4px;">${escapeHtml(p.code)}</span>
             <div style="font-size:12px; font-weight:600; margin-top:2px;">${escapeHtml(p.description)}</div>
             <div style="font-size:10.5px; color:var(--text-muted);">Min Fare: ₹${p.minFare} • Max Discount: ₹${p.maxDiscount}</div>
           </div>
-          <button class="btn btn-outline btn-sm" data-copy-promo="${escapeHtml(p.code)}">📋 Copy</button>
+          <span class="btn btn-outline btn-sm">📋 Copy</span>
         </div>
       </div>
     `).join('')}
@@ -182,9 +182,10 @@ export function renderTrvRefundPolicyPage(hub) {
   return `
     ${trvSubHeader(hub, '🛡️ Helicopter, Weather & Cancel Rules', 'हेलीकॉप्टर बैगेज, मौसम रिफंड व नियम', 'Transparent 100% weather refund, 5 kg chopper luggage rule & landslide reschedules.')}
     ${rules.map(r => `
-      <div class="card">
+      <div class="card place-click-card" data-go-screen="svc_heli_hub" style="cursor:pointer;">
         <div style="font-weight:800; font-size:13px; margin-bottom:4px;">🛡️ ${escapeHtml(r.title)}</div>
         <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;">${escapeHtml(r.desc)}</div>
+        <div style="font-size:10.5px; color:var(--emerald); margin-top:4px; font-weight:700;">Open Helicopter Hub →</div>
       </div>
     `).join('')}
     <button class="btn btn-outline btn-block" data-go-screen="my_bookings">Manage / Cancel My Bookings →</button>

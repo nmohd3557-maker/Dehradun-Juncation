@@ -74,7 +74,7 @@ import {
   renderTrvDealsCouponsPage,
   renderTrvRefundPolicyPage,
   bindTravelPlusEvents
-} from '../travel-supply/travelPlusPages.js?v=28';
+} from '../travel-supply/travelPlusPages.js?v=29';
 import {
   renderTrvWorkationPetsPage,
   renderTrvTrainGuidePage,
@@ -84,7 +84,7 @@ import {
   renderTrvRewardsPassPage,
   renderTrvGstExpensePage,
   bindTravelPlus2Events
-} from '../travel-supply/travelPlusPages2.js?v=33';
+} from '../travel-supply/travelPlusPages2.js?v=34';
 import { renderPartnerHubPage, bindPartnerHubEvents } from './partnerPortalPage.js?v=2';
 import {
   renderHubWalletPage,
@@ -127,7 +127,7 @@ import {
   renderSvcHeliManifestPage,
   renderSvcHotelComparePage,
   bindQuickServiceEvents
-} from '../travel-supply/quickServicePages.js?v=38';
+} from '../travel-supply/quickServicePages.js?v=39';
 
 const TRAVEL_HERO_IMAGES = {
   bus: '/assets/hub/travel_bus.svg',
@@ -1712,9 +1712,9 @@ export class HubController {
       <div class="section-heading">${this.t('Travel & Stay Booking', 'ट्रैवल एवं स्टे बुकिंग')}</div>
       <div class="section-sub">${this.t('Aapko kya book karna hai?', 'आपको क्या बुक करना है?')}</div>
 
-      <div class="card" style="padding:8px 10px; margin-bottom:8px; border-color:rgba(16,185,129,0.35); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div class="card place-click-card" data-go-screen="partner_hub" style="padding:8px 10px; margin-bottom:8px; border-color:rgba(16,185,129,0.35); display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;">
         <div style="font-size:11.5px;"><strong>🤝 Hotel, PG, Scooty ya Bus Owner hain?</strong><div style="color:var(--text-muted); font-size:10.5px;">Apni real rooms, beds &amp; rates live list karein.</div></div>
-        <button class="btn btn-emerald btn-sm" data-go-screen="partner_hub" style="white-space:nowrap;">+ List Stock →</button>
+        <span class="btn btn-emerald btn-sm" style="white-space:nowrap;">+ List Stock →</span>
       </div>
 
       <div class="service-grid-6">
@@ -1755,7 +1755,28 @@ export class HubController {
               </select>
             </div>
           </div>
+          <div class="quick-chips" style="margin:2px 0;">
+            ${[
+              ['Dehradun ISBT', 'Mussoorie Mall Road', '🏔️ Mussoorie'],
+              ['Dehradun Junction', 'Haridwar / Rishikesh', '🪔 Haridwar/Rishikesh'],
+              ['Dehradun City', 'Jolly Grant Airport', '✈️ Airport'],
+              ['Sahastradhara Heliport', 'Kedarnath Dham', '🚁 Kedarnath']
+            ].map(([pk, dr, lbl]) => `<button type="button" class="chip-btn" data-trv-route-preset="${escapeHtml(pk)}|${escapeHtml(dr)}">${lbl}</button>`).join('')}
+          </div>
           <button class="btn btn-primary btn-block" id="btnShowTravelOpts">Available Options Dekhein</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:8px 10px; margin-top:8px;">
+        <div class="card-title"><span>🧭 Open Full Service Hubs</span></div>
+        <div class="quick-chips" style="margin-top:0;">
+          <button class="chip-btn" data-go-screen="svc_carpool_hub">🚘 Car Share Hub</button>
+          <button class="chip-btn" data-go-screen="svc_cab_hub">🚕 Local Cab Hub</button>
+          <button class="chip-btn" data-go-screen="svc_bus_seatmap">🚌 Volvo Seat Map</button>
+          <button class="chip-btn" data-go-screen="svc_train_status">🚆 Train Halts &amp; Tatkal</button>
+          <button class="chip-btn" data-go-screen="trv_pnr_lookup">🔍 Live PNR Lookup</button>
+          <button class="chip-btn" data-go-screen="svc_heli_manifest">🚁 Heli Manifest</button>
+          <button class="chip-btn" data-go-screen="svc_hotel_compare">🏨 Hotel Compare</button>
         </div>
       </div>
 
@@ -1775,7 +1796,7 @@ export class HubController {
         <div class="card">
           <div class="card-title"><span>🚘 Car Sharing Options (${cps.length})</span><button class="btn btn-outline btn-sm" id="btnOpenFullCarpool">Open Full Carpool</button></div>
           ${cps.length === 0 ? `<div style="font-size:12.5px; color:var(--text-muted);">No exact carpool match — click "Open Full Carpool" to see all rides or publish yours.</div>` : cps.map(cp => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:12.5px;">
+            <div class="place-click-card" data-open-cp-book="${cp.id}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 4px; border-bottom:1px solid var(--border); font-size:12.5px; cursor:pointer;">
               <div>
                 <strong>${escapeHtml(cp.from)} → ${escapeHtml(cp.to)}</strong>
                 <div style="font-size:11.5px; color:var(--text-muted);">${cp.date} ${cp.departureTime} • ${escapeHtml(cp.driverName)} • ${cp.availableSeats} seats left</div>
@@ -1789,8 +1810,8 @@ export class HubController {
 
     if (this.travelService === 'cab') {
       return `
-        <div class="card" style="border-color: var(--emerald);">
-          <div class="card-title"><span>🚕 Local Cab (Instant Pickup / Full Day)</span></div>
+        <div class="card place-click-card" id="btnLaunchLiveCabCard" style="border-color: var(--emerald); cursor:pointer;">
+          <div class="card-title"><span>🚕 Local Cab (Instant Pickup / Full Day)</span><button class="btn btn-outline btn-sm" data-go-screen="svc_cab_hub">Quick Packs →</button></div>
           <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
             Book Bike Moto, Auto, Mini, Prime Sedan, SUV or EV Green with live GPS tracking &amp; OTP verification.
           </p>
@@ -1799,10 +1820,11 @@ export class HubController {
       `;
     }
 
+    const svcHubScreen = { bus: 'svc_bus_hub', train: 'svc_train_hub', helicopter: 'svc_heli_hub', hotel: 'svc_hotel_hub' }[this.travelService] || 'travel';
     const heroImg = TRAVEL_HERO_IMAGES[this.travelService] || TRAVEL_HERO_IMAGES.bus;
     return `
       <div class="card">
-        <div class="card-title"><span>Available ${this.travelService.toUpperCase()} Options (${optionsList.length})</span></div>
+        <div class="card-title"><span>Available ${this.travelService.toUpperCase()} Options (${optionsList.length})</span><button class="btn btn-outline btn-sm" data-go-screen="${svcHubScreen}">Full ${this.travelService.toUpperCase()} Hub →</button></div>
         ${optionsList.map(opt => `
           <div class="place-click-card" data-open-travel-opt="${this.travelService}|${opt.id}" style="display:flex; justify-content:space-between; align-items:center; gap:9px; padding:8px 4px; border-bottom:1px solid var(--border);">
             <img class="place-thumb" src="${heroImg}" alt="${escapeHtml(opt.operator)}" style="width:62px; height:48px;" />
@@ -2511,9 +2533,21 @@ export class HubController {
       this.travelTime = this.container.querySelector('#trvTime').value;
       this.travelSeats = Number(this.container.querySelector('#trvSeats').value);
     };
+    this.container.querySelectorAll('[data-trv-route-preset]').forEach(btn => btn.addEventListener('click', () => {
+      const [pk, dr] = btn.dataset.trvRoutePreset.split('|');
+      this.travelPickup = pk;
+      this.travelDrop = dr;
+      if (dr.includes('Kedarnath')) this.travelService = 'helicopter';
+      this.showTravelOptions = true;
+      this.render();
+    }));
     this.container.querySelector('#btnShowTravelOpts')?.addEventListener('click', () => { syncTravelInputs(); this.showTravelOptions = true; this.render(); });
     this.container.querySelector('#btnOpenFullCarpool')?.addEventListener('click', () => this.app.setMode('carpool'));
     this.container.querySelector('#btnLaunchLiveCab')?.addEventListener('click', () => this.app.setMode('rider'));
+    this.container.querySelector('#btnLaunchLiveCabCard')?.addEventListener('click', (e) => {
+      if (e.target.closest('[data-go-screen]')) return;
+      this.app.setMode('rider');
+    });
     this.container.querySelectorAll('[data-open-cp-book]').forEach(b => b.addEventListener('click', () => { this.app.setMode('carpool'); this.app.carpoolCtrl.openCarpoolDetailModal(b.dataset.openCpBook); }));
     this.container.querySelectorAll('[data-open-travel-opt]').forEach(el => el.addEventListener('click', (e) => {
       e.stopPropagation();

@@ -287,7 +287,7 @@ export function renderSvcHotelHubPage(hub) {
     `).join('')}
 
     <div class="card" style="border-color:rgba(56,189,248,0.4);">
-      <div class="card-title"><span>🌍 Live Hotel Deals (Travelpayouts)</span><button class="btn btn-outline btn-sm" id="btnLoadTpDeals">🔄 Refresh</button></div>
+      <div class="card-title"><span>🌍 Live Hotel Deals (Travelpayouts)</span><button class="btn btn-outline btn-sm" data-load-tp-deals="1">🔄 Refresh</button></div>
       ${hub.tpHotelDeals?.length ? hub.tpHotelDeals.map(d => `
         <a href="${escapeHtml(d.partnerUrl)}" target="_blank" rel="noopener" class="place-click-card" style="display:flex; justify-content:space-between; align-items:center; padding:7px 4px; border-bottom:1px dashed var(--border); text-decoration:none; color:inherit; font-size:12px;">
           <div><strong>${escapeHtml(d.title)}</strong><div style="font-size:10.5px; color:var(--text-muted);">${escapeHtml(d.badge)} ${d.monetized ? '• Partner Tracked ✓' : ''}</div></div>
@@ -295,7 +295,7 @@ export function renderSvcHotelHubPage(hub) {
         </a>
       `).join('') : `
         <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:7px;">Dehradun, Mussoorie, Rishikesh aur Haridwar ke live global hotel rates dekhein.</div>
-        <button class="btn btn-emerald btn-sm btn-block" id="btnLoadTpDeals">🌍 Load Live Hotel Rates →</button>
+        <button class="btn btn-emerald btn-sm btn-block" data-load-tp-deals="1">🌍 Load Live Hotel Rates →</button>
       `}
     </div>
 
@@ -424,13 +424,15 @@ export function bindQuickServiceEvents(hub) {
       runFlightSearch(orig, dest, hub.tpFlightQuery?.departureAt || '', Boolean(hub.tpFlightQuery?.direct));
     });
   });
-  hub.container.querySelector('#btnLoadTpDeals')?.addEventListener('click', async () => {
-    try {
-      const res = await API.getTravelpayoutsDeals();
-      hub.tpHotelDeals = res.deals || [];
-      hub.render();
-      hub.app.toast(res.monetizedApi ? '🌍 Live Travelpayouts hotel links loaded!' : '🌍 Live hotel links loaded!');
-    } catch (err) { hub.app.toast(err.message, 'error'); }
+  hub.container.querySelectorAll('[data-load-tp-deals]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        const res = await API.getTravelpayoutsDeals();
+        hub.tpHotelDeals = res.deals || [];
+        hub.render();
+        hub.app.toast(res.monetizedApi ? '🌍 Live Travelpayouts hotel links loaded!' : '🌍 Live hotel links loaded!');
+      } catch (err) { hub.app.toast(err.message, 'error'); }
+    });
   });
 }
 

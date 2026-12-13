@@ -128,7 +128,7 @@ import {
   renderSvcHotelComparePage,
   renderSvcFlightHubPage,
   bindQuickServiceEvents
-} from '../travel-supply/quickServicePages.js?v=42';
+} from '../travel-supply/quickServicePages.js?v=43';
 
 const TRAVEL_HERO_IMAGES = {
   bus: '/assets/hub/travel_bus.svg',
@@ -2584,6 +2584,11 @@ export class HubController {
     }));
     this.container.querySelector('#btnPayConfirmBooking')?.addEventListener('click', async () => {
       const user = this.app.getCurrentUser();
+      if (!user) {
+        this.app.toast('Booking confirm karne ke liye pehle Sign In karein.', 'error');
+        document.getElementById('btnOpenAuth')?.click();
+        return;
+      }
       try {
         if (['upi', 'card'].includes(this.checkoutPay)) {
           await API.createPaymentIntent({

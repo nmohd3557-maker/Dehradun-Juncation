@@ -465,7 +465,9 @@ export function bindQuickServiceEvents(hub) {
   hub.container.querySelectorAll('[data-tp-route]').forEach(btn => {
     btn.addEventListener('click', () => {
       const [orig, dest] = btn.dataset.tpRoute.split('|');
-      runFlightSearch(orig, dest, hub.tpFlightQuery?.departureAt || '', Boolean(hub.tpFlightQuery?.direct));
+      const dep = hub.container.querySelector('#tpDep')?.value || hub.tpFlightQuery?.departureAt || new Date().toISOString().slice(0, 7);
+      const directOnly = Boolean(hub.container.querySelector('#tpDirect')?.checked);
+      runFlightSearch(orig, dest, dep, directOnly);
     });
   });
   hub.container.querySelectorAll('[data-load-tp-deals]').forEach(btn => {

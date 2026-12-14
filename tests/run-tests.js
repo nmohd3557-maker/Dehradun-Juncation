@@ -814,6 +814,65 @@ async function run() {
     }
   });
 
+  await test('Hotelbeds APItude Gateway signature, search mapping & missing-secret warning', async () => {
+    const crypto = require('crypto');
+    const integrations = require('../packages/integrations');
+    const sig = integrations.buildHotelbedsSignature('hb_key_1', 'hb_sec_1', 1700000000);
+    const expectedSig = crypto.createHash('sha256').update('hb_key_1hb_sec_11700000000').digest('hex');
+    assert.strictEqual(sig, expectedSig);
+
+    const prevKey = process.env.HOTELBEDS_API_KEY;
+    const prevSec = process.env.HOTELBEDS_SECRET;
+    const prevEnv = process.env.HOTELBEDS_ENV;
+    process.env.HOTELBEDS_API_KEY = 'hb_key_1';
+    delete process.env.HOTELBEDS_SECRET;
+    process.env.HOTELBEDS_ENV = 'test';
+    try {
+      const warnRes = await invokeRouter(router, 'GET', '/api/travel/booking-hotels?q=Dehradun');
+      assert.strictEqual(warnRes.status, 200);
+      assert(warnRes.data.warning && warnRes.data.warning.includes('HOTELBEDS_SECRET'));
+
+      process.env.HOTELBEDS_SECRET = 'hb_sec_1';
+      const hbRes = await integrations.searchHotelbedsHotels({
+        q: 'Mussoorie',
+        checkin: '2027-02-10',
+        checkout: '2027-02-12',
+        fetchImpl: async (url, opts) => {
+          assert(url.startsWith('https://api.test.hotelbeds.com/hotel-api/1.0/hotels'));
+          assert.strictEqual(opts.headers['Api-key'], 'hb_key_1');
+          assert(/^[a-f0-9]{64}$/.test(opts.headers['X-Signature']));
+          const body = JSON.parse(opts.body);
+          assert(body.geolocation && body.geolocation.unit === 'km');
+          return {
+            ok: true,
+            async json() {
+              return {
+                hotels: {
+                  hotels: [{
+                    code: 99123,
+                    name: 'Savoy Heritage Mussoorie',
+                    categoryName: '5 STARS',
+                    zoneName: 'Mall Road',
+                    currency: 'INR',
+                    rooms: [{ rates: [{ sellingRate: '14200.50', boardName: 'BED AND BREAKFAST', rateKey: 'rk_1', rateType: 'BOOKABLE' }] }]
+                  }]
+                }
+              };
+            }
+          };
+        }
+      });
+      assert.strictEqual(hbRes.provider, 'hotelbeds_test');
+      assert.strictEqual(hbRes.hotels[0].name, 'Savoy Heritage Mussoorie');
+      assert.strictEqual(hbRes.hotels[0].price, 14201);
+      assert.strictEqual(hbRes.hotels[0].rateKey, 'rk_1');
+    } finally {
+      if (prevKey === undefined) delete process.env.HOTELBEDS_API_KEY; else process.env.HOTELBEDS_API_KEY = prevKey;
+      if (prevSec === undefined) delete process.env.HOTELBEDS_SECRET; else process.env.HOTELBEDS_SECRET = prevSec;
+      if (prevEnv === undefined) delete process.env.HOTELBEDS_ENV; else process.env.HOTELBEDS_ENV = prevEnv;
+    }
+  });
+
   db.close();
   for (const p of [testDbPath, `${testDbPath.replace(/\.json$/i, '.sqlite')}`, `${testDbPath.replace(/\.json$/i, '.sqlite')}-wal`, `${testDbPath.replace(/\.json$/i, '.sqlite')}-shm`]) {
     if (fs.existsSync(p)) fs.unlinkSync(p);

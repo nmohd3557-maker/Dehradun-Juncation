@@ -288,5 +288,8 @@ async function searchBookingDemandHotels({
 module.exports = {
   getBookingDemandConfig,
   searchBookingDemandHotels,
-  CITY_COORDINATES
+  CITY_COORDINATES,
+  inferCityFromQuery,
+  geocodeCustomCity,
+  defaultStayDates
 };

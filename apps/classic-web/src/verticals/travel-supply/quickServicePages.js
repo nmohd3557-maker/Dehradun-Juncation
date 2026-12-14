@@ -268,11 +268,16 @@ export function renderSvcHotelHubPage(hub) {
     return true;
   });
 
+  const resProv = String(hub.bdHotelRes?.provider || '');
+  const isLiveHotels = resProv.startsWith('booking_demand_v3_3') || resProv.startsWith('hotelbeds_');
+  const liveLabel = resProv.startsWith('hotelbeds_') ? 'Hotelbeds Live' : (resProv.startsWith('booking_demand_v3_3') ? 'v3.3 Live' : 'Sandbox API');
+  const sym = (c) => (c === 'EUR' ? '€' : c === 'USD' ? '$' : c === 'GBP' ? '£' : '₹');
+
   return `
-    ${quickSvcTopBar(hub, '🏨 Live Hotel Search & Stays', 'लाइव होटल सर्च और बुकिंग', 'Search hotels via connected Booking.com Demand API v3.3 or book verified Dehradun stays.')}
+    ${quickSvcTopBar(hub, '🏨 Live Hotel Search & Stays', 'लाइव होटल सर्च और बुकिंग', 'Search hotels via connected Hotelbeds / Booking.com API or book verified Dehradun stays.')}
 
     <div class="card" style="border-color:rgba(16,185,129,0.55); box-shadow:0 4px 18px rgba(16,185,129,0.08);">
-      <div class="card-title"><span>🔍 Live Hotel Search (Booking.com v3.3 API)</span><span class="status-pill ${hub.bdHotelRes?.provider?.startsWith('booking_demand') ? 'completed' : 'searching'}">${hub.bdHotelRes ? (hub.bdHotelRes.provider?.startsWith('booking_demand') ? 'v3.3 Live' : 'Sandbox API') : 'Connected'}</span></div>
+      <div class="card-title"><span>🔍 Live Hotel Search (Hotelbeds / Booking.com API)</span><span class="status-pill ${isLiveHotels ? 'completed' : 'searching'}">${hub.bdHotelRes ? liveLabel : 'Connected'}</span></div>
       <form id="frmBookingDemand" style="display:flex; flex-direction:column; gap:7px;">
         <div class="hub-search-wrap" style="margin-bottom:2px;">
           <span class="hub-search-ico">🔍</span>
@@ -311,7 +316,8 @@ export function renderSvcHotelHubPage(hub) {
       </form>
       ${hub.bdHotelRes ? `
         <div style="margin-top:9px; border-top:1px solid var(--border); padding-top:8px;">
-          ${hub.bdHotelRes.error ? `<div style="padding:7px 9px; border-radius:8px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); color:#fda4af; font-size:11.5px; margin-bottom:6px;">⚠️ <strong>Booking.com API Error:</strong> ${escapeHtml(hub.bdHotelRes.error)}</div>` : ''}
+          ${hub.bdHotelRes.error ? `<div style="padding:7px 9px; border-radius:8px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); color:#fda4af; font-size:11.5px; margin-bottom:6px;">⚠️ <strong>Live Hotel API Error:</strong> ${escapeHtml(hub.bdHotelRes.error)}</div>` : ''}
+          ${hub.bdHotelRes.warning ? `<div style="padding:7px 9px; border-radius:8px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); color:#fcd34d; font-size:11.5px; margin-bottom:6px;">🔑 ${escapeHtml(hub.bdHotelRes.warning)}</div>` : ''}
           <div style="font-size:11px; color:var(--text-muted); margin-bottom:5px;">Showing ${hub.bdHotelRes.hotels?.length || 0} live stays for <strong>${escapeHtml(hub.bdHotelRes.query || hub.bdHotelRes.city)}</strong> (${escapeHtml(hub.bdHotelRes.checkin)} → ${escapeHtml(hub.bdHotelRes.checkout)}) • Provider: <strong>${escapeHtml(hub.bdHotelRes.provider)}</strong></div>
           ${(hub.bdHotelRes.hotels || []).length === 0 ? `<div style="font-size:12px; color:var(--text-muted);">No availability found for selected dates.</div>` : hub.bdHotelRes.hotels.map(bh => `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px dashed var(--border); font-size:12px;">
@@ -320,7 +326,7 @@ export function renderSvcHotelHubPage(hub) {
                 <div style="font-size:10.5px; color:var(--text-muted);">📍 ${escapeHtml(bh.address)} ${bh.reviewScore ? `• ★ ${bh.reviewScore}/10` : ''}</div>
               </div>
               <div style="text-align:right; flex-shrink:0;">
-                <strong style="color:var(--emerald); font-size:14px;">₹${Number(bh.price || 0).toLocaleString()}</strong>
+                <strong style="color:var(--emerald); font-size:14px;">${sym(bh.currency)}${Number(bh.price || 0).toLocaleString()}</strong>
                 <div><a class="btn btn-emerald btn-sm" href="${escapeHtml(bh.url)}" target="_blank" rel="noopener" style="margin-top:3px; text-decoration:none;">Book →</a></div>
               </div>
             </div>

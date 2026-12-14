@@ -2,7 +2,15 @@ const { uid } = require('../../../packages/db/src/db');
 const { BadRequestError, ForbiddenError, NotFoundError } = require('../../api-gateway/src/core/appError');
 const { generateOtp } = require('../../auth-wallet-service/src/auth.service');
 const { TRAVEL_CATALOG, HOSPITALS, COLLEGES } = require('./superAppCatalog');
-const { sendBookingConfirmation, fetchDehradunFlights, createPartnerLinks, searchBookingDemandHotels } = require('../../../packages/integrations');
+const {
+  sendBookingConfirmation,
+  fetchDehradunFlights,
+  createPartnerLinks,
+  getBookingDemandConfig,
+  searchBookingDemandHotels,
+  getHotelbedsConfig,
+  searchHotelbedsHotels
+} = require('../../../packages/integrations');
 const { requireAuth, requireSelfOrAdmin } = require('../../api-gateway/src/middleware/authMiddleware');
 const { findApprovedPartnerListing } = require('../../city-verticals-service/src/partners.routes');
 
@@ -249,7 +257,7 @@ function registerBookingRoutes(router, { db, broadcast }) {
   });
 
   router.get('/travel/booking-hotels', async ({ query, json }) => {
-    const data = await searchBookingDemandHotels({
+    const searchParams = {
       q: query.get('q') || '',
       city: query.get('city') || 'dehradun',
       checkin: query.get('checkin') || '',
@@ -257,7 +265,16 @@ function registerBookingRoutes(router, { db, broadcast }) {
       adults: query.get('adults') || 2,
       rooms: query.get('rooms') || 1,
       currency: query.get('currency') || 'INR'
-    });
+    };
+    const hbCfg = getHotelbedsConfig();
+    if (hbCfg.isEnabled) {
+      const data = await searchHotelbedsHotels(searchParams);
+      if (data) return json(data);
+    }
+    const data = await searchBookingDemandHotels(searchParams);
+    if (hbCfg.missingSecret && !getBookingDemandConfig().isEnabled) {
+      data.warning = 'Hotelbeds API Key saved hai, lekin live X-Signature auth ke liye HOTELBEDS_SECRET (.env / Render env) add karna zaroori hai. Abhi local sandbox stays dikha rahe hain.';
+    }
     json(data);
   });
 }
